@@ -1,0 +1,12 @@
+Snyk CLI 1.1308.4 · GitHub Actions run 47699053600 (rama fix/snyk-politica-uri-js) · 2026-12-06
+
+== Snyk Open Source (snyk test --dev, package-lock.json) ==
+Dependencias analizadas: 80 · rutas vulnerables abiertas: 2 · organización: <organización de Snyk del propietario>
+  [MEDIUM] SNYK-JS-URIJS-19963961 · Improper Encoding or Escaping of Output · uri-js@4.4.1 · corregible: False
+      ruta: plataforma-guia-implementacion@1.2.0 > eslint@10.15.0 > ajv@6.15.0 > uri-js@4.4.1
+  [MEDIUM] SNYK-JS-URIJS-20341609 · Uncaught Exception · uri-js@4.4.1 · corregible: False
+      ruta: plataforma-guia-implementacion@1.2.0 > eslint@10.15.0 > ajv@6.15.0 > uri-js@4.4.1
+  [IGNORADO · HIGH] SNYK-JS-URIJS-19963963 · Infinite loop · uri-js@4.4.1 (política .snyk, vence 2027-01-06)
+
+== Snyk Container (imagen runtime plataforma-guia, --exclude-app-vulns) ==
+SO: linux/amd64 · imagen base: node:24-alpine · paquetes analizados: 19 · vulnerabilidades: 0
