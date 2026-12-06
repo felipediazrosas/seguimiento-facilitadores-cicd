@@ -27,10 +27,17 @@ Cada cifra de este informe sale de una ejecución real; el archivo de respaldo s
 | SonarQube (seguridad) | 3: 2× S2245 y 1× S5332 | ✅ Revisados: falsos positivos justificados |
 | SonarQube (confiabilidad y mantenibilidad) | 12 + 1 | ⚠️ Recomendaciones (§6) |
 | Trivy (imagen `bebc9a6e0752-b8`, Alpine 3.25) | 0 | ✅ |
-| Snyk (dependencias e imagen) | — | ⏳ Integración lista; faltan la cuenta y el token del propietario (§4) |
+| Snyk Open Source (80 dependencias) | 3, todos en `uri-js@4.4.1` y sin corrección: 1 HIGH y 2 MEDIUM | ⚠️ HIGH aceptado con vencimiento (`.snyk`, hasta el 2027-01-06); los MEDIUM quedan abiertos, por debajo del umbral (§4) |
+| Snyk Container (imagen Alpine 3.25) | 0 en 19 paquetes | ✅ |
 | Revisión manual: SheetJS 0.18.5 incluida en `vendor/` | 2 CVE conocidas, que **ningún escáner detecta** | ⚠️ Riesgo abierto (§5) |
 
-**Lectura:** al cierre no hay vulnerabilidades abiertas que los escáneres puedan detectar. Los dos riesgos reales que quedan son la librería SheetJS incluida en `vendor/` y la ausencia de un procedimiento de rotación de `DATA_KEY` (este último lo reveló el incidente de la Actividad 2). Ninguno de los dos lo encuentra una herramienta: se identificaron leyendo el código y operando el sistema.
+**Lectura:** al cierre no hay vulnerabilidades HIGH ni CRITICAL abiertas.
+
+- **La única excepción es explícita:** `uri-js`, solo de desarrollo y sin corrección publicada, aceptada con justificación y fecha de vencimiento.
+- **Snyk aportó un hallazgo que ninguna otra herramienta vio:** npm audit y Trivy no reportan `uri-js`. Es el argumento a favor de combinar fuentes de vulnerabilidades.
+- **Los dos riesgos reales que quedan los descubrió la revisión humana, no una herramienta:**
+  - la librería SheetJS incluida en `vendor/`, identificada leyendo el código;
+  - la falta de un procedimiento de rotación de `DATA_KEY`, revelada al operar el sistema en el incidente de la Actividad 2.
 
 ## 3. SonarQube
 
@@ -57,25 +64,43 @@ Cada cifra de este informe sale de una ejecución real; el archivo de respaldo s
 
 ## 4. Snyk
 
+Fuentes: `reportes/11` a `14` (logs de Jenkins y JSON de Snyk) y capturas 25 y 26.
+
 **Implementación:**
 - **CI, job `snyk`:**
-  - `snyk test --dev` (dependencias) y `snyk container test` (imagen Alpine).
-  - Gates HIGH/CRITICAL y SARIF en *Security → Code scanning*.
-  - `snyk monitor` desde `main`, que registra un snapshot en el panel de snyk.io y avisa ante vulnerabilidades nuevas sin necesidad de un push.
+  - `snyk test --dev` sobre las dependencias.
+  - `snyk container test` sobre la imagen runtime, con `--exclude-app-vulns` porque el runtime no tiene dependencias de aplicación.
+  - SARIF en *Security → Code scanning*.
+  - Gates HIGH/CRITICAL (en la imagen, solo lo que tiene actualización).
+  - `snyk monitor` desde `main`, que registra snapshots en snyk.io y envía avisos por correo cuando se publica una vulnerabilidad nueva, incluso sin que haya un push.
 - **Jenkins:** stage «Dependencias (Snyk)» con la credencial `snyk-token`.
 
-**Estado:** el token de Snyk pertenece a la cuenta del propietario y no se puede crear ni simular. Mientras falte:
-- el job del CI muestra la advertencia `SNYK_TOKEN no configurado; análisis Snyk omitido`;
-- Jenkins registra `Credencial snyk-token vacía: análisis Snyk omitido` (`reportes/03`).
+**Qué pasó al activarlo:** el mismo día en que se configuró el token, Snyk **bloqueó los dos pipelines**:
+- CI: run 47698711065, en rojo en «Gate — Snyk dependencias».
+- Jenkins: build #10, en rojo antes de construir la imagen.
 
-Ninguno de los dos informa un resultado que no existe.
+| Hallazgo | Severidad | Paquete y ruta | ¿Tiene corrección? | Decisión |
+|---|---|---|---|---|
+| SNYK-JS-URIJS-19963963 · Infinite loop | HIGH | `uri-js@4.4.1` por `eslint@10.15.0 > ajv@6.15.0` | No: 4.4.1 es la última versión, y ESLint 10.16.0 sigue usando `ajv@6` | **Riesgo aceptado** en `plataforma-guia-implementacion/.snyk`, solo para ese ID, **vence el 2027-01-06** |
+| SNYK-JS-URIJS-19963961 · Improper encoding | MEDIUM | Igual | No | Abierto; bajo el umbral del gate; visible en Code scanning |
+| SNYK-JS-URIJS-20341609 · Uncaught exception | MEDIUM | Igual | No | Abierto; bajo el umbral del gate; visible en Code scanning |
 
-**Qué se espera encontrar** (por análisis, no como resultado):
-- **Dependencias:** las mismas que ve npm audit (hoy 0, después de la corrección de §5). Snyk agrega la ruta de la dependencia y la versión de corrección.
-- **Imagen:** Trivy reporta 0 vulnerabilidades en Alpine 3.25; Snyk Container lo contrastará con su propia base de datos.
-- **SheetJS seguirá sin aparecer**, porque Snyk tampoco analiza un archivo minificado sin manifiesto.
+**Por qué se aceptó el riesgo y no se apagó el gate:**
+- `uri-js` solo lo usa ESLint para validar sus propios esquemas de configuración, que son archivos del repositorio y no entrada de usuarios.
+- No llega a la imagen.
+- Su peor efecto posible es un lint colgado en el CI, que el `timeout-minutes` del job corta.
 
-> Cuando el token esté configurado, los resultados reales quedarán en el artefacto `snyk-reportes` del CI, en *Code scanning* (categorías `snyk-dependencias` y `snyk-contenedor`) y en `snyk-dependencias.json` del build de Jenkins.
+Quitar `--dev` o subir el umbral habría ocultado cualquier vulnerabilidad futura en las herramientas de build. La excepción con vencimiento, en cambio, documenta la decisión y obliga a revisarla dentro de 30 días.
+
+**Resultados después de la política** (CI run 47699053600 y main 47699426600 en verde; Jenkins build #11 en verde, disparado por el cambio en el repositorio):
+
+| Análisis | Resultado |
+|---|---|
+| Snyk Open Source | 80 dependencias · **0 abiertas ≥ HIGH** · 1 ignorada (justificada) · 2 MEDIUM informativas |
+| Snyk Container | `node:24-alpine` (Alpine 3.25) · 19 paquetes · **0 vulnerabilidades** |
+| Snyk monitor | Snapshots de los proyectos `plataforma-guia-dependencias` y `plataforma-guia-contenedor` registrados en snyk.io desde `main` |
+
+**Qué no ve Snyk:** como se anticipaba, SheetJS 0.18.5 no aparece, porque está incluida como archivo minificado y sin manifiesto (§6, recomendación 1).
 
 ## 5. Vulnerabilidades identificadas y corregidas
 
@@ -104,12 +129,13 @@ Fuente: `reportes/04` y `05`.
 |---|---|---|---|
 | 1 | Alta | Actualizar SheetJS 0.18.5 → 0.20.3 (`cdn.sheetjs.com`) y probar «Actualizar desde Excel» y «Llevar al Excel» | CVE-2023-30533 (*prototype pollution*) y CVE-2024-22363 (ReDoS) al leer un Excel manipulado. Ningún escáner la detecta porque está incluida como archivo minificado |
 | 2 | Alta | Procedimiento de **rotación de `DATA_KEY`** (re-cifrar con doble clave) y un respaldo del Secret en un gestor de secretos | El incidente de la Actividad 2 mostró que rotarla sin re-cifrar deja la plataforma fuera de servicio |
-| 3 | Alta | Configurar el token de Snyk y un canal real de notificación de Grafana | Sin ellos, el SCA continuo y las alertas existen, pero nadie las recibe fuera del panel |
-| 4 | Media | Corregir los 10 hallazgos S9383 (promesas sin `catch`) del frontend | Un error de red puede dejar la interfaz en un estado inconsistente sin aviso al usuario |
-| 5 | Media | Quality Gate con condición sobre el código total (confiabilidad ≤ B) y pruebas del frontend | La cobertura total (36 %) y la calificación C no bloquean hoy |
-| 6 | Media | Verificar el certificado del kubelet (CA o `serverTLSBootstrap`) en lugar de `insecure_skip_verify` | Aceptado en el laboratorio, cuyo certificado es autofirmado; no debe pasar a producción |
-| 7 | Media | Usar el gestor de secretos institucional (Vault o Key Vault con External Secrets) | Hoy los Secrets se crean a mano y su respaldo es local |
-| 8 | Baja | SonarQube con PostgreSQL en vez de H2 embebido; Jenkins sin lectura anónima | Son configuraciones válidas solo para un laboratorio local |
+| 3 | Alta | Configurar un canal real de notificación de Grafana | Sin él, las alertas solo se ven en el panel |
+| 4 | Media | Revisar la excepción de `uri-js` antes del 2027-01-06: actualizar si ESLint migra a `ajv@8`, o renovarla con una nueva justificación | Evita que el riesgo aceptado se vuelva permanente sin decisión |
+| 5 | Media | Corregir los 10 hallazgos S9383 (promesas sin `catch`) del frontend | Un error de red puede dejar la interfaz en un estado inconsistente sin aviso al usuario |
+| 6 | Media | Quality Gate con condición sobre el código total (confiabilidad ≤ B) y pruebas del frontend | La cobertura total (36 %) y la calificación C no bloquean hoy |
+| 7 | Media | Verificar el certificado del kubelet (CA o `serverTLSBootstrap`) en lugar de `insecure_skip_verify` | Aceptado en el laboratorio, cuyo certificado es autofirmado; no debe pasar a producción |
+| 8 | Media | Usar el gestor de secretos institucional (Vault o Key Vault con External Secrets) | Hoy los Secrets se crean a mano y su respaldo es local |
+| 9 | Baja | SonarQube con PostgreSQL en vez de H2 embebido; Jenkins sin lectura anónima | Son configuraciones válidas solo para un laboratorio local |
 
 ## 7. Riesgos aceptados (laboratorio)
 
@@ -118,4 +144,5 @@ Fuente: `reportes/04` y `05`.
 | `insecure_skip_verify` hacia el kubelet | Certificado autofirmado de Docker Desktop | Solo en el job de cAdvisor; el token de Prometheus es de solo lectura |
 | Jenkins con acceso al socket de Docker | Es el diseño del laboratorio local | Puertos publicados solo en `127.0.0.1`; agentes efímeros en producción |
 | Lectura anónima en Jenkins | Permite mostrar las ejecuciones en el laboratorio | Solo en `127.0.0.1` |
+| `uri-js@4.4.1` HIGH (SNYK-JS-URIJS-19963963) | No existe corrección; solo está en las herramientas de desarrollo | Excepción limitada al ID y con vencimiento (2027-01-06); `snyk monitor` avisará si cambia |
 | `/metrics` sin autenticación | Solo se puede alcanzar dentro del clúster (Service ClusterIP) y no contiene datos personales | Pruebas que garantizan rutas plantilla, sin IDs ni usuarios |

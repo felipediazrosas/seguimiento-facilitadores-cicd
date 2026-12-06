@@ -20,7 +20,9 @@ La numeración de las capturas empieza en 12 para no repetir los números 01–1
 | `21-grafana-replicas-recreate-despliegues.png` | Grafana | Réplicas disponibles: caen a 0 en cada despliegue (estrategia `Recreate`), alineadas con las anotaciones |
 | `22-github-actions-gate-trivy-rbac-rojo.png` | GitHub Actions | Run 47690160884: el job `security` en rojo por los permisos RBAC excesivos |
 | `23-github-actions-paso-gate-trivy-rojo.png` | GitHub Actions | El paso exacto que bloqueó: «Gate — dependencias y Dockerfile» (el detalle de los hallazgos está en `reportes/07`) |
-| `24-github-actions-ci-verde-u3.png` | GitHub Actions | Run 47691128717: todos los jobs en verde después de las correcciones; aviso explícito de que Snyk se omite por falta de token |
+| `24-github-actions-ci-verde-u3.png` | GitHub Actions | Run 47691128717: todos los jobs en verde después de las correcciones; aviso explícito de que Snyk se omitía porque aún no había token |
+| `25-github-actions-main-snyk-verde.png` | GitHub Actions | Run 47699426600 en `main`: el job de Snyk se ejecuta de verdad (1 min 20 s), con dependencias, imagen y `snyk monitor`, en verde |
+| `26-jenkins-build11-snyk-verde.png` | Jenkins | Build #11 (disparado por el cambio en el repositorio): stage «Dependencias (Snyk)» en verde y los 11 stages completos |
 
 ## Reportes (`reportes/`)
 
@@ -36,6 +38,10 @@ La numeración de las capturas empieza en 12 para no repetir los números 01–1
 | `08-prometheus-targets.txt` | Targets activos y su estado |
 | `09-grafana-reglas-alerta.txt` | Las 7 reglas, sus consultas PromQL y su estado |
 | `10-rbac-matriz-permisos.txt` | `kubectl auth can-i` de `jenkins-deployer`, kube-state-metrics y Prometheus después de las correcciones |
+| `11-jenkins-build10-snyk-gate-rojo.txt` | Build #10: el gate de Snyk bloquea `uri-js@4.4.1` HIGH (SNYK-JS-URIJS-19963963) antes de construir la imagen |
+| `12-snyk-resultados.txt` | Resumen legible: Snyk Open Source (3 hallazgos en `uri-js`, 1 ignorado con vencimiento) y Snyk Container (0 en 19 paquetes) |
+| `12-snyk-dependencias.json` / `13-snyk-contenedor.json` | JSON originales de Snyk (artefacto `snyk-reportes` del run 47699053600); se ocultó el ID de la organización de Snyk |
+| `14-jenkins-build11-consola.txt` | Build #11: Snyk con 0 hallazgos abiertos y 1 ignorado, Quality Gate *Passed* y despliegue de `fdb70a8efbad-b11` |
 
 ## Diagramas (`diagramas/`)
 

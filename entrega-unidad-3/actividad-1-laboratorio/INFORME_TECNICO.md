@@ -24,12 +24,11 @@ Todo se ejecutó de verdad y está respaldado por las capturas y reportes de [EV
 | CD en Jenkins: 11 stages en verde (validar → SonarQube → Snyk → construir → humo → Trivy → publicar → desplegar) | Builds #7 y #8 · capturas 14 y 15 · `reportes/02` y `03` |
 | Despliegue automático en Kubernetes al detectar un commit | Build #8 «Started by an SCM change» → revisión 3 del Deployment |
 | SonarQube con Quality Gate **bloqueante** | Captura 17 · `reportes/06` |
+| Snyk en el CI y en Jenkins: dependencias (80) e imagen (19 paquetes), con un gate que **bloqueó un hallazgo real** | Capturas 25 y 26 · `reportes/11`–`14` |
 | Prometheus con 4 fuentes de métricas en estado UP | Captura 13 · `reportes/08` |
 | Grafana: dashboard de 21 paneles y 7 alertas, todo como código | Capturas 12, 19 y 20 · `reportes/09` |
 | Alerta de seguridad disparada en una prueba controlada (fuerza bruta) | Capturas 19 y 20 |
-| Cuatro problemas reales detectados y corregidos por el propio pipeline | §5 · [INFORME_SEGURIDAD.md](INFORME_SEGURIDAD.md) |
-
-> **Estado de Snyk:** la integración está implementada en el CI (job `snyk`) y en Jenkins (stage «Dependencias (Snyk)»). Snyk exige una cuenta y un token del propietario: mientras el secreto no exista, ambos pasos se omiten con un aviso explícito en el log y no fingen un resultado. Ver §8.
+| Cinco problemas reales detectados por el propio pipeline (cuatro corregidos, uno aceptado como riesgo con vencimiento) | §5 · [INFORME_SEGURIDAD.md](INFORME_SEGURIDAD.md) |
 
 ## 2. Arquitectura implementada
 
@@ -90,6 +89,9 @@ Jenkins consulta el repositorio cada 5 minutos (`pollSCM`) y ejecuta el `Jenkins
 | #6 | Manual | ❌ en «Desplegar» | Un defecto real del pipeline, detectado por `rollout status` (§5.4) |
 | #7 | Manual | ✅ 61 s | Primer despliegue correcto en Kubernetes con la cuenta de mínimo privilegio |
 | #8 | **pollSCM (cambio en el repositorio)** | ✅ 90 s | Flujo completamente automático: commit → análisis → imagen → producción del laboratorio |
+| #9 | Manual, sobre `main` tras fusionar el PR #4 | ✅ 97 s | Despliegue de `main`. Se lanzó a mano porque el polling no detectó el cambio después de cambiar la rama vigilada |
+| #10 | Manual, recién configurado `SNYK_TOKEN` | ❌ en «Dependencias (Snyk)» | El gate de Snyk bloqueó `uri-js` HIGH antes de construir la imagen (§5.5) |
+| #11 | **pollSCM** (PR #5 fusionado) | ✅ 135 s | Snyk en verde con la política, desplegado `fdb70a8efbad-b11` |
 
 ## 4. Herramientas utilizadas y justificación
 
@@ -142,7 +144,15 @@ En el primer build tras cambiar los parámetros del Jenkinsfile, Jenkins entrega
 
 La corrección copia los parámetros a variables propias en el stage 1. Los builds #7 y #8 lo validan.
 
-### 5.5 Endurecimiento que se mantiene
+### 5.5 Snyk bloqueó una vulnerabilidad sin corrección (build #10 y CI run 47698711065)
+- **Qué encontró:** al configurar el token, Snyk detectó `uri-js@4.4.1` (HIGH, bucle infinito), que llega por `eslint > ajv@6`. **Ni npm audit ni Trivy lo reportaban.**
+- **Por qué no se podía corregir:** no existe versión corregida, la dependencia es solo de desarrollo y no llega a la imagen.
+- **Decisión:** se registró como riesgo aceptado en `.snyk`, limitado a ese ID y con vencimiento el 2027-01-06, en lugar de debilitar el gate (PR #5).
+- **Resultado:** el build #11 y el CI de `main` volvieron a verde, y Snyk Container reporta 0 vulnerabilidades en la imagen.
+
+Detalle en `INFORME_SEGURIDAD.md` §4.
+
+### 5.6 Endurecimiento que se mantiene
 - **Secretos fuera del repositorio:** `DATA_KEY`, las contraseñas de Grafana y SonarQube, los tokens y el kubeconfig viven en Secrets o en archivos ignorados por git.
 - **Escaneo de secretos:** el gate de Trivy busca secretos en cada push.
 - **Pods endurecidos:** no root, raíz de solo lectura, sin capacidades, `seccomp RuntimeDefault` y PSA `restricted` en los dos namespaces.
@@ -205,7 +215,7 @@ Los despliegues aparecen como **anotaciones** (bandas moradas), lo que permite c
 
 | Pendiente | Qué falta | Cómo completarlo |
 |---|---|---|
-| Resultados de Snyk | Cuenta y token de Snyk | 1. snyk.io → *Log in with GitHub* → *Account settings → Auth Token*. 2. GitHub: secreto `SNYK_TOKEN`. 3. Jenkins: línea `SNYK_TOKEN=` en `jenkins/.env` y `docker compose up -d jenkins`. 4. Re-ejecutar el CI y el job de Jenkins |
+| Revisar la excepción de `uri-js` | Fecha: antes del 2027-01-06 | Actualizar si ESLint migra a `ajv@8`, o renovar la excepción con una nueva justificación en `plataforma-guia-implementacion/.snyk` |
 | Canal de notificación de alertas | Correo, Teams o Slack del equipo | Grafana → *Alerting → Contact points* (o provisionarlo en `k8s/monitoring/grafana/`) |
 | SonarCloud en el CI y Docker Hub | Cuentas del propietario | Igual que en la U2 (`entrega-actividad-3/MATRIZ_CUMPLIMIENTO.md` §3) |
 
@@ -216,13 +226,14 @@ Los despliegues aparecen como **anotaciones** (bandas moradas), lo que permite c
 - Lo que antes exigía pasos manuales (verificar que la versión correcta quedó corriendo, revisar si el pod arrancó) ahora lo confirma el propio pipeline. Comprueba que `/metrics` publique el `build_info` de **esa** versión antes de declarar el éxito.
 - La métrica de *lead time* de DORA deja de ser una estimación: se lee en el historial de Jenkins.
 
-**La automatización encontró lo que una revisión humana habría dejado pasar.** En un solo día, el pipeline detuvo cuatro problemas reales:
+**La automatización encontró lo que una revisión humana habría dejado pasar.** En un solo día, el pipeline detuvo cinco problemas reales:
 - Permisos de Kubernetes excesivos, que yo mismo escribí.
 - Una vulnerabilidad CRITICAL publicada después de la U2.
+- Una vulnerabilidad sin corrección que solo Snyk vio.
 - Un defecto del propio Jenkinsfile.
 - Una configuración de JCasC que no se aplicaba (el volumen de Jenkins conservaba una copia vieja de `casc.yaml`).
 
-Ninguno llegó a producción. Ahí está la eficiencia que importa: encontrar los errores cuando corregirlos cuesta minutos y no un incidente. A la vez, el gate de Trivy mostró un costo: cada control nuevo puede bloquear el flujo, y hay que corregir la causa en lugar de silenciar la regla. Aquí se corrigieron los 5 hallazgos, aunque ignorarlos habría sido más rápido.
+Ninguno llegó a producción. El caso de Snyk enseña además algo sobre la eficiencia: no todo hallazgo se puede corregir, y un gate sin un mecanismo de excepción documentada termina desactivado. La excepción con vencimiento mantiene el flujo sin perder el control. Ahí está la eficiencia que importa: encontrar los errores cuando corregirlos cuesta minutos y no un incidente. A la vez, el gate de Trivy mostró un costo: cada control nuevo puede bloquear el flujo, y hay que corregir la causa en lugar de silenciar la regla. Aquí se corrigieron los 5 hallazgos, aunque ignorarlos habría sido más rápido.
 
 **El monitoreo cambia la conversación de «¿funciona?» a «¿cuánto tardamos en saberlo?».**
 - En el incidente simulado, la alerta de disponibilidad tardó 2 min 18 s (TTD) y el servicio se restableció en 3 min 21 s (TTR).
