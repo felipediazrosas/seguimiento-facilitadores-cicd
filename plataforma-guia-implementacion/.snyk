@@ -1,0 +1,17 @@
+# Política de Snyk (https://docs.snyk.io/snyk-cli/commands/ignore)
+# Cada excepción es un RIESGO ACEPTADO, justificado y con vencimiento: al vencer,
+# el gate vuelve a bloquear y la decisión debe revisarse. Detalle en
+# entrega-unidad-3/actividad-1-laboratorio/INFORME_SEGURIDAD.md §4.
+version: v1.25.0
+ignore:
+  SNYK-JS-URIJS-19963963:
+    - '*':
+        reason: >-
+          uri-js 4.4.1 (última versión publicada; sin parche) llega solo por
+          eslint > ajv@6, dependencia de DESARROLLO. Procesa los esquemas de
+          configuración de ESLint, que son archivos del propio repositorio, no
+          entrada de usuarios. No forma parte de la imagen (el runtime no tiene
+          dependencias). Impacto posible: un lint colgado en el CI (timeout del job).
+        expires: 2027-01-06T00:00:00.000Z
+        created: 2026-12-06T20:45:00.000Z
+patch: {}
