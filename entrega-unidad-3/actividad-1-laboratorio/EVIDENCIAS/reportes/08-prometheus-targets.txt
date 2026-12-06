@@ -1,0 +1,6 @@
+Prometheus · targets activos · 2026-12-06T19:40Z
+
+  kube-state-metrics     up    http://kube-state-metrics.monitoreo.svc:8080/metrics  (última lectura 0.004s)
+  kubernetes-cadvisor    up    https://192.168.65.3:10250/metrics/cadvisor  (última lectura 0.036s)
+  plataforma-guia        up    http://10.1.0.15:8080/metrics  (última lectura 0.005s)
+  prometheus             up    http://localhost:9090/metrics  (última lectura 0.008s)

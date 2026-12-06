@@ -1,0 +1,2 @@
+npm audit (después de npm audit fix, commit bebc9a6) · 2026-12-06T19:40:13Z
+found 0 vulnerabilities

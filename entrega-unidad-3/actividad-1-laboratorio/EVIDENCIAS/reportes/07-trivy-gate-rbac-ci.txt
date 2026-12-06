@@ -1,0 +1,96 @@
+GitHub Actions · run 47690160884 (commit 91f751b) · job «Seguridad del repositorio» → FAILURE
+Gate Trivy fs (vuln+misconfig, HIGH/CRITICAL, ignore-unfixed) sobre los manifiestos nuevos de la U3
+Corregidos en el commit cc3fbe9 (run 47690959420: Trivy sin hallazgos; falló solo npm audit, ver 04/05)
+
+Report Summary
+┌───────────────────────────────────────────┬────────────┬─────────────────┬───────────────────┐
+│                  Target                   │    Type    │ Vulnerabilities │ Misconfigurations │
+├───────────────────────────────────────────┼────────────┼─────────────────┼───────────────────┤
+│ jenkins/Dockerfile                        │ dockerfile │        -        │         0         │
+├───────────────────────────────────────────┼────────────┼─────────────────┼───────────────────┤
+│ k8s/base/deployment.yaml                  │ kubernetes │        -        │         0         │
+├───────────────────────────────────────────┼────────────┼─────────────────┼───────────────────┤
+│ k8s/base/namespace.yaml                   │ kubernetes │        -        │         0         │
+├───────────────────────────────────────────┼────────────┼─────────────────┼───────────────────┤
+│ k8s/jenkins-deployer.yaml                 │ kubernetes │        -        │         3         │
+├───────────────────────────────────────────┼────────────┼─────────────────┼───────────────────┤
+│ k8s/monitoring/grafana.yaml               │ kubernetes │        -        │         0         │
+├───────────────────────────────────────────┼────────────┼─────────────────┼───────────────────┤
+│ k8s/monitoring/kube-state-metrics.yaml    │ kubernetes │        -        │         1         │
+├───────────────────────────────────────────┼────────────┼─────────────────┼───────────────────┤
+│ k8s/monitoring/namespace.yaml             │ kubernetes │        -        │         0         │
+├───────────────────────────────────────────┼────────────┼─────────────────┼───────────────────┤
+│ k8s/monitoring/prometheus.yaml            │ kubernetes │        -        │         1         │
+├───────────────────────────────────────────┼────────────┼─────────────────┼───────────────────┤
+│ plataforma-guia-implementacion/Dockerfile │ dockerfile │        -        │         0         │
+└───────────────────────────────────────────┴────────────┴─────────────────┴───────────────────┘
+Legend:
+- '-': Not scanned
+- '0': Clean (no security findings detected)
+k8s/jenkins-deployer.yaml (kubernetes)
+======================================
+Tests: 37 (SUCCESSES: 34, FAILURES: 3)
+Failures: 3 (HIGH: 3, CRITICAL: 0)
+KSV-0053 (HIGH): Role 'jenkins-deployer' should not have access to resource '["pods/exec"]' for verbs ["create", "update", "patch", "delete", "deletecollection", "impersonate", "*"]
+════════════════════════════════════════
+The ability to exec into a container with privileged access to the host or with an attached SA with higher RBAC permissions is a common escalation path to cluster-admin.
+See https://avd.aquasec.com/misconfig/ksv-0053
+────────────────────────────────────────
+ k8s/jenkins-deployer.yaml:43-45
+────────────────────────────────────────
+  43 ┌   - apiGroups: [""]
+  44 │     resources: [pods/exec] # verificación de /api/health y /metrics después del despliegue
+  45 └     verbs: [create, get]
+────────────────────────────────────────
+KSV-0056 (HIGH): Role 'jenkins-deployer' should not have access to resources ["services", "endpoints", "endpointslices", "networkpolicies", "ingresses"] for verbs ["create", "update", "patch", "delete", "deletecollection", "impersonate", "*"]
+════════════════════════════════════════
+The ability to control which pods get service traffic directed to them allows for interception attacks. Controlling network policy allows for bypassing lateral movement restrictions.
+See https://avd.aquasec.com/misconfig/ksv-0056
+────────────────────────────────────────
+ k8s/jenkins-deployer.yaml:37-39
+────────────────────────────────────────
+  37 ┌   - apiGroups: [""]
+  38 │     resources: [services, configmaps, persistentvolumeclaims]
+  39 └     verbs: [get, list, watch, create, update, patch]
+────────────────────────────────────────
+KSV-0056 (HIGH): Role 'jenkins-deployer' should not have access to resources ["services", "endpoints", "endpointslices", "networkpolicies", "ingresses"] for verbs ["create", "update", "patch", "delete", "deletecollection", "impersonate", "*"]
+════════════════════════════════════════
+The ability to control which pods get service traffic directed to them allows for interception attacks. Controlling network policy allows for bypassing lateral movement restrictions.
+See https://avd.aquasec.com/misconfig/ksv-0056
+────────────────────────────────────────
+ k8s/jenkins-deployer.yaml:46-48
+────────────────────────────────────────
+  46 ┌   - apiGroups: [networking.k8s.io]
+  47 │     resources: [networkpolicies]
+  48 └     verbs: [get, list, watch, create, update, patch]
+────────────────────────────────────────
+k8s/monitoring/kube-state-metrics.yaml (kubernetes)
+===================================================
+Tests: 35 (SUCCESSES: 34, FAILURES: 1)
+Failures: 1 (HIGH: 0, CRITICAL: 1)
+KSV-0041 (CRITICAL): ClusterRole 'monitoreo-kube-state-metrics' shouldn't have access to manage resource 'secrets'
+════════════════════════════════════════
+Viewing secrets at the cluster-scope is akin to cluster-admin in most clusters as there are typically at least one service accounts (their token stored in a secret) bound to cluster-admin directly or a role/clusterrole that gives similar permissions.
+See https://avd.aquasec.com/misconfig/ksv-0041
+────────────────────────────────────────
+ k8s/monitoring/kube-state-metrics.yaml:14-16
+────────────────────────────────────────
+  14 ┌   - apiGroups: [""]
+  15 │     resources: [pods, nodes, namespaces, services, endpoints, persistentvolumeclaims, persistentvolumes, configmaps, secrets, resourcequotas, replicationcontrollers, limitranges]
+  16 └     verbs: [list, watch]
+────────────────────────────────────────
+k8s/monitoring/prometheus.yaml (kubernetes)
+===========================================
+Tests: 35 (SUCCESSES: 34, FAILURES: 1)
+Failures: 1 (HIGH: 1, CRITICAL: 0)
+KSV-0047 (HIGH): Role permits privilege escalation from node proxy
+════════════════════════════════════════
+Check whether role permits privilege escalation from node proxy
+See https://avd.aquasec.com/misconfig/ksv-0047
+────────────────────────────────────────
+ k8s/monitoring/prometheus.yaml:15-17
+────────────────────────────────────────
+  15 ┌   - apiGroups: [""]
+  16 │     resources: [nodes, nodes/proxy, nodes/metrics, services, endpoints, pods]
+  17 └     verbs: [get, list, watch]
+────────────────────────────────────────

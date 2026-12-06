@@ -1,0 +1,49 @@
+SonarQube Community 26.10 (local) · proyecto plataforma-guia · extraído 2026-12-06T19:40Z vía API
+
+Quality Gate (código nuevo): OK
+  new_violations GT 0 → actual 0 (OK)
+
+Análisis registrados (versión = etiqueta de Jenkins):
+  2026-12-06T19:26:27+0000  versión bebc9a6e0752-b8
+  2026-12-06T19:22:11+0000  versión cc3fbe9df1a4-b7
+  2026-12-06T19:16:53+0000  versión 91f751b40bd8-b6
+
+Medidas (código total):
+  Líneas de código: 3581 · Cobertura: 36.3 % (líneas 30.8 %) · Duplicación: 3.3 %
+  Seguridad: 0 vulnerabilidades abiertas (calificación A) · Hotspots: 0 (revisión A)
+  Confiabilidad: 11 (calificación C) · Mantenibilidad: 1 (calificación A)
+
+Hallazgos (15):
+  [FALSE_POSITIVE] javascript:S2245 · SECURITY/MEDIUM · plataforma-guia-implementacion/js/store.js:36
+      Make sure that using this pseudorandom number generator is safe here.
+      comentario: Triage (falso positivo): identificador de documento no secreto; la autorización la aplica el servidor por rol, no la imprevisibilidad del id.
+  [FALSE_POSITIVE] javascript:S2245 · SECURITY/MEDIUM · plataforma-guia-implementacion/server/server.js:73
+      Make sure that using this pseudorandom number generator is safe here.
+      comentario: Triage (falso positivo): Math.random() solo diferencia la marca de versión del caché (/api/versions). Los secretos y las sesiones usan crypto.randomBytes.
+  [FALSE_POSITIVE] javascript:S5332 · SECURITY/LOW · plataforma-guia-implementacion/server/server.js:487
+      Using http protocol is insecure. Use https instead.
+      comentario: Triage (falso positivo): 'http://x' es solo la base para que new URL() interprete req.url; no hay conexión de red. TLS se termina en el Ingress/balanceador (COOKIE_SECURE=1).
+  [OPEN] javascript:S3923 · RELIABILITY/MEDIUM · plataforma-guia-implementacion/js/excel.js:65
+      This conditional operation returns the same value whether the condition is "true" or "false".
+  [OPEN] javascript:S7773 · MAINTAINABILITY/LOW, RELIABILITY/MEDIUM · plataforma-guia-implementacion/js/app.js:1098
+      Prefer `Number.parseFloat` over `parseFloat`.
+  [OPEN] javascript:S9383 · RELIABILITY/MEDIUM · plataforma-guia-implementacion/js/app.js:1241
+      Promises must be awaited, end with a call to .catch, end with a call to .then with a rejection handler or be explicitly marked as ignored with the `void` operator.
+  [OPEN] javascript:S9383 · RELIABILITY/MEDIUM · plataforma-guia-implementacion/js/app.js:1253
+      Promises must be awaited, end with a call to .catch, end with a call to .then with a rejection handler or be explicitly marked as ignored with the `void` operator.
+  [OPEN] javascript:S9383 · RELIABILITY/MEDIUM · plataforma-guia-implementacion/js/app.js:1260
+      Promises must be awaited, end with a call to .catch, end with a call to .then with a rejection handler or be explicitly marked as ignored with the `void` operator.
+  [OPEN] javascript:S9383 · RELIABILITY/MEDIUM · plataforma-guia-implementacion/js/app.js:1270
+      Promises must be awaited, end with a call to .catch, end with a call to .then with a rejection handler or be explicitly marked as ignored with the `void` operator.
+  [OPEN] javascript:S9383 · RELIABILITY/MEDIUM · plataforma-guia-implementacion/js/app.js:1302
+      Promises must be awaited, end with a call to .catch, end with a call to .then with a rejection handler or be explicitly marked as ignored with the `void` operator.
+  [OPEN] javascript:S9383 · RELIABILITY/MEDIUM · plataforma-guia-implementacion/js/app.js:1397
+      Promises must be awaited, end with a call to .catch, end with a call to .then with a rejection handler or be explicitly marked as ignored with the `void` operator.
+  [OPEN] javascript:S9383 · RELIABILITY/MEDIUM · plataforma-guia-implementacion/js/app.js:1428
+      Promises must be awaited, end with a call to .catch, end with a call to .then with a rejection handler or be explicitly marked as ignored with the `void` operator.
+  [OPEN] javascript:S9383 · RELIABILITY/MEDIUM · plataforma-guia-implementacion/js/excel.js:647
+      Promises must be awaited, end with a call to .catch, end with a call to .then with a rejection handler or be explicitly marked as ignored with the `void` operator.
+  [OPEN] javascript:S9383 · RELIABILITY/MEDIUM · plataforma-guia-implementacion/js/excel.js:658
+      Promises must be awaited, end with a call to .catch, end with a call to .then with a rejection handler or be explicitly marked as ignored with the `void` operator.
+  [OPEN] javascript:S9383 · RELIABILITY/MEDIUM · plataforma-guia-implementacion/js/store.js:127
+      Promises must be awaited, end with a call to .catch, end with a call to .then with a rejection handler or be explicitly marked as ignored with the `void` operator.

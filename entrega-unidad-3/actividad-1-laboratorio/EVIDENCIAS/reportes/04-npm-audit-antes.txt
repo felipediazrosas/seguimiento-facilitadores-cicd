@@ -1,0 +1,10 @@
+npm audit --json (antes de npm audit fix) · plataforma-guia-implementacion · 2026-12-06
+
+cross-spawn 7.0.0 - 7.1.0 · severidad critical · directa=False · corrección disponible=True
+   - cross-spawn: Command injection on Windows when spawning batch files (https://github.com/advisories/GHSA-ghv9-86vm-4v8m) severidad critical
+   - cross-spawn: Argument injection on Windows via backslashes before a double quote (https://github.com/advisories/GHSA-m6qr-m48x-3xhh) severidad high
+   - cross-spawn: Command injection on Windows when the command is not a plain program name or path (https://github.com/advisories/GHSA-w3gc-668g-rf8f) severidad high
+minimatch 11.0.6 - 11.0.9 · severidad low · directa=False · corrección disponible=True
+   - minimatch: Proto Key Bypasses Cache-Key Weighting in minimatch's Shared Matcher Cache (https://github.com/advisories/GHSA-3924-r96c-gp9w) severidad low
+
+Totales: {"info": 0, "low": 1, "moderate": 0, "high": 0, "critical": 1, "total": 2}

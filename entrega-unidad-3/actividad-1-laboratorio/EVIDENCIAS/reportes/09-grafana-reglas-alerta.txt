@@ -1,0 +1,16 @@
+Reglas de alerta de Grafana (provisionadas desde k8s/monitoring/grafana/alertas.yaml) · estado a 2026-12-06T19:40Z
+
+  inactive  Plataforma no disponible  · for 60s · labels {'servicio': 'plataforma-guia', 'severidad': 'critica'}
+            sum(up{job="plataforma-guia"}) or vector(0)
+  inactive  Tasa de errores 5xx alta  · for 120s · labels {'servicio': 'plataforma-guia', 'severidad': 'critica'}
+            (sum(rate(plataforma_http_requests_total{job="plataforma-guia",status=~"5.."}[5m])) or vector(0)) / sum(rate(plataforma_http_requests_total{job="plataforma-guia",route!="/metrics"}[5m]))
+  inactive  Latencia p95 alta  · for 300s · labels {'servicio': 'plataforma-guia', 'severidad': 'advertencia'}
+            histogram_quantile(0.95, sum by (le) (rate(plataforma_http_request_duration_seconds_bucket{job="plataforma-guia",route!="/metrics"}[5m])))
+  firing    Contenedor de la plataforma reiniciándose  · for 0s · labels {'servicio': 'plataforma-guia', 'severidad': 'advertencia'}
+            sum(increase(kube_pod_container_status_restarts_total{namespace="seguimiento"}[10m])) or vector(0)
+  inactive  CPU de la plataforma cerca del límite  · for 300s · labels {'servicio': 'plataforma-guia', 'severidad': 'advertencia'}
+            max(sum by (pod) (rate(container_cpu_usage_seconds_total{namespace="seguimiento",pod=~"plataforma-guia-.*",container=""}[5m])) / on() group_left() max(container_spec_cpu_quota{namespace="seguimiento",
+  inactive  Memoria de la plataforma cerca del límite  · for 300s · labels {'servicio': 'plataforma-guia', 'severidad': 'advertencia'}
+            max(container_memory_working_set_bytes{namespace="seguimiento",pod=~"plataforma-guia-.*",container=""} / container_spec_memory_limit_bytes{namespace="seguimiento",pod=~"plataforma-guia-.*",container="
+  inactive  Posible fuerza bruta en el inicio de sesión  · for 120s · labels {'servicio': 'plataforma-guia', 'severidad': 'advertencia', 'tipo': 'seguridad'}
+            sum(rate(plataforma_http_requests_total{job="plataforma-guia",route="/api/login",status=~"401|429"}[5m])) * 60 or vector(0)

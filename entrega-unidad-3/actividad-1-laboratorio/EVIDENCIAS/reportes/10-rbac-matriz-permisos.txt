@@ -1,0 +1,20 @@
+Matriz de permisos de la cuenta jenkins-deployer (kubectl auth can-i) · 2026-12-06T19:40:59Z
+
+  patch deployments -n seguimiento                     yes
+  patch configmaps -n seguimiento                      yes
+  get services/plataforma-guia:http --subresource=proxy (solo ese Service) yes
+  get namespace/seguimiento                            yes
+  patch services -n seguimiento                        no
+  patch networkpolicies -n seguimiento                 no
+  patch persistentvolumeclaims -n seguimiento          no
+  patch namespace/seguimiento                          no
+  delete namespace/seguimiento                         no
+  create pods --subresource=exec -n seguimiento        no
+  get secrets -n seguimiento                           no
+  get pods -n monitoreo                                no
+  create deployments -n kube-system                    no
+
+Otras cuentas de servicio:
+  kube-state-metrics: list secrets                     no
+  prometheus: get nodes/proxy                          no
+  prometheus: get nodes/metrics                        yes
