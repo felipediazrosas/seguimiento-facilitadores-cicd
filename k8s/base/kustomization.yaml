@@ -4,6 +4,7 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - namespace.yaml
+  - infraestructura.yaml
   - deployment.yaml
 configMapGenerator:
   - name: plataforma-guia-config

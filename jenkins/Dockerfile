@@ -18,11 +18,13 @@ USER jenkins
 
 # Sin asistente de instalación: la configuración la aplica JCasC
 ENV JAVA_OPTS="-Djenkins.install.runSetupWizard=false" \
-    CASC_JENKINS_CONFIG=/var/jenkins_home/casc.yaml
+    CASC_JENKINS_CONFIG=/usr/share/jenkins/casc/casc.yaml
 
 COPY --chown=jenkins:jenkins plugins.txt /usr/share/jenkins/ref/plugins.txt
 RUN jenkins-plugin-cli --plugin-file /usr/share/jenkins/ref/plugins.txt
-COPY --chown=jenkins:jenkins casc.yaml /var/jenkins_home/casc.yaml
+# Fuera de /var/jenkins_home: ese directorio es un volumen y conservaría una copia
+# vieja de casc.yaml; aquí cada reconstrucción de la imagen aplica la versión actual.
+COPY --chown=jenkins:jenkins casc.yaml /usr/share/jenkins/casc/casc.yaml
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=90s --retries=3 \
   CMD curl -fsS http://127.0.0.1:8080/login >/dev/null || exit 1

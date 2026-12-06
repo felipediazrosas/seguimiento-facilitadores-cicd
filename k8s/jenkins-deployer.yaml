@@ -1,10 +1,12 @@
 # =============================================================================
 # Identidad de Jenkins en el clúster: cuenta de servicio con MÍNIMO PRIVILEGIO.
-# Jenkins NO usa el kubeconfig de administrador: solo puede gestionar los objetos
-# de la plataforma en el namespace «seguimiento» (más leer/actualizar ese
-# namespace, porque la base de kustomize lo incluye). No puede leer Secrets ni
-# tocar otros namespaces (monitoreo, kube-system).
-# El kubeconfig con el token se genera con k8s/jenkins-deployer.sh (no se versiona).
+# Jenkins NO usa el kubeconfig de administrador. Solo puede actualizar el
+# Deployment y el ConfigMap de la plataforma en «seguimiento». Lee (sin
+# modificar) el namespace, el Service, la NetworkPolicy y el PVC, que crea el
+# administrador (separación de funciones). No puede leer Secrets, ejecutar
+# comandos en los pods ni tocar otros namespaces (monitoreo, kube-system).
+# Validado con el gate de Trivy del CI (KSV-0053/0056 corregidos, no ignorados).
+# El kubeconfig con el token se genera con k8s/preparar-cluster.sh (no se versiona).
 # =============================================================================
 apiVersion: v1
 kind: ServiceAccount
@@ -28,24 +30,29 @@ metadata:
   name: jenkins-deployer
   namespace: seguimiento
 rules:
+  # Lo que el pipeline SÍ cambia: la versión desplegada y su configuración
   - apiGroups: [apps]
     resources: [deployments]
     verbs: [get, list, watch, create, update, patch]
-  - apiGroups: [apps]
-    resources: [replicasets] # rollout status / history / undo
-    verbs: [get, list, watch]
   - apiGroups: [""]
-    resources: [services, configmaps, persistentvolumeclaims]
+    resources: [configmaps]
     verbs: [get, list, watch, create, update, patch]
-  - apiGroups: [""]
-    resources: [pods]
+  # Solo lectura: rollout status / history / undo y estado de los pods
+  - apiGroups: [apps]
+    resources: [replicasets]
     verbs: [get, list, watch]
   - apiGroups: [""]
-    resources: [pods/exec] # verificación de /api/health y /metrics después del despliegue
-    verbs: [create, get]
+    resources: [pods, services, persistentvolumeclaims]
+    verbs: [get, list, watch]
   - apiGroups: [networking.k8s.io]
     resources: [networkpolicies]
-    verbs: [get, list, watch, create, update, patch]
+    verbs: [get, list, watch]
+  # Verificación posterior al despliegue (/api/health y /metrics) a través del
+  # proxy del Service: lectura HTTP, sin ejecutar comandos dentro del pod (pods/exec)
+  - apiGroups: [""]
+    resources: [services/proxy]
+    resourceNames: [plataforma-guia, "plataforma-guia:http"]
+    verbs: [get]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
@@ -56,7 +63,7 @@ roleRef: { apiGroup: rbac.authorization.k8s.io, kind: Role, name: jenkins-deploy
 subjects:
   - { kind: ServiceAccount, name: jenkins-deployer, namespace: seguimiento }
 ---
-# Solo el namespace «seguimiento» (resourceNames), para que «kubectl apply» lo reconcilie
+# Solo LEER el namespace «seguimiento»: «kubectl apply» lo compara y, si no cambió, no lo modifica
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
@@ -65,7 +72,7 @@ rules:
   - apiGroups: [""]
     resources: [namespaces]
     resourceNames: [seguimiento]
-    verbs: [get, update, patch]
+    verbs: [get]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding

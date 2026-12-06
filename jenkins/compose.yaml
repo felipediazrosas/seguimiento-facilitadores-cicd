@@ -26,7 +26,7 @@ services:
       - jenkins-home:/var/jenkins_home
       - /var/run/docker.sock:/var/run/docker.sock
       # kubeconfig de la cuenta de servicio «jenkins-deployer» (permisos solo sobre el
-      # namespace seguimiento). Lo genera k8s/jenkins-deployer.sh; no se versiona.
+      # namespace seguimiento). Lo genera k8s/preparar-cluster.sh; no se versiona.
       - ./secrets:/run/secrets/jenkins:ro
     extra_hosts:
       # API de Kubernetes de Docker Desktop: el certificado se emite para este nombre

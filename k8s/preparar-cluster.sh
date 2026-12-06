@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
 # =============================================================================
-# Genera jenkins/secrets/kubeconfig para la cuenta de servicio jenkins-deployer.
-# Requiere un kubectl con permisos de administrador (solo para esta preparación).
-#   1. Aplica k8s/jenkins-deployer.yaml (ServiceAccount, Role, token).
-#   2. Escribe un kubeconfig que solo contiene ese token y el CA del clúster.
+# Preparación del clúster por el ADMINISTRADOR (una vez, idempotente):
+#   1. Crea la infraestructura de la plataforma que Jenkins NO puede modificar
+#      (separación de funciones): namespace, volumen, Service y NetworkPolicy.
+#   2. Aplica k8s/jenkins-deployer.yaml (ServiceAccount, Role, token).
+#   3. Escribe jenkins/secrets/kubeconfig solo con ese token y el CA del clúster.
+# Los Secrets de la aplicación y de Grafana se crean aparte (ver
+# k8s/base/deployment.yaml y k8s/monitoring/grafana.yaml).
 # El servidor por defecto es el API de Kubernetes de Docker Desktop tal como se
 # ve desde el contenedor de Jenkins (ver extra_hosts en jenkins/compose.yaml).
 # No imprime el token. El archivo queda fuera de git (jenkins/secrets/.gitignore).
@@ -14,7 +17,7 @@ SERVER="${K8S_API_SERVER:-https://kubernetes.docker.internal:6443}"
 OUT=jenkins/secrets/kubeconfig
 NS=seguimiento
 
-kubectl get namespace "$NS" >/dev/null 2>&1 || kubectl apply -f k8s/base/namespace.yaml
+kubectl apply -f k8s/base/namespace.yaml -f k8s/base/infraestructura.yaml
 kubectl apply -f k8s/jenkins-deployer.yaml
 for _ in $(seq 1 20); do
   TOKEN=$(kubectl -n "$NS" get secret jenkins-deployer-token -o jsonpath='{.data.token}' 2>/dev/null | base64 -d || true)

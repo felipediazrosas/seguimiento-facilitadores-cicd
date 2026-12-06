@@ -70,7 +70,13 @@ pipeline {
           env.GIT_SHORT = sh(script: 'git rev-parse --short=12 HEAD', returnStdout: true).trim()
           env.GIT_FULL  = sh(script: 'git rev-parse HEAD', returnStdout: true).trim()
           env.VERSION   = "${env.GIT_SHORT}-b${env.BUILD_NUMBER}"   // trazable al commit y al build
-          env.IMAGE_REF = "${params.REGISTRY}/${env.IMAGE_NAME}:${env.VERSION}"
+          // Los parámetros se copian a variables propias: en el primer build después de
+          // cambiar la definición de parámetros, Jenkins no los exporta al entorno del
+          // shell (incidente del build #6: ${REGISTRY} vacío → imagen «/plataforma-guia»).
+          env.IMAGE_REPO    = "${params.REGISTRY}/${env.IMAGE_NAME}"
+          env.REGISTRY_HOST = params.REGISTRY.tokenize('/')[0]
+          env.PUSH_LATEST_FLAG = params.PUSH_LATEST ? 'true' : 'false'
+          env.IMAGE_REF = "${env.IMAGE_REPO}:${env.VERSION}"
           // Cómo ven el workspace los contenedores de herramientas: si Jenkins corre en
           // un contenedor (laboratorio), se comparten sus volúmenes; si no, se monta la ruta.
           env.WS_MOUNT = sh(script: '[ -f /.dockerenv ] && echo "--volumes-from $(hostname)" || echo "-v $WORKSPACE:$WORKSPACE"',
@@ -203,7 +209,7 @@ pipeline {
           if (params.REGISTRY_CREDENTIALS_ID?.trim()) {
             withCredentials([usernamePassword(credentialsId: params.REGISTRY_CREDENTIALS_ID,
                                               usernameVariable: 'REG_USER', passwordVariable: 'REG_PASS')]) {
-              sh 'echo "$REG_PASS" | docker login "${REGISTRY%%/*}" -u "$REG_USER" --password-stdin'
+              sh 'echo "$REG_PASS" | docker login "$REGISTRY_HOST" -u "$REG_USER" --password-stdin'
             }
           } else {
             echo "Registro sin autenticación: ${params.REGISTRY}"
@@ -211,9 +217,9 @@ pipeline {
         }
         sh '''
           docker push "$IMAGE_REF"
-          if [ "$PUSH_LATEST" = "true" ]; then
-            docker tag "$IMAGE_REF" "$REGISTRY/$IMAGE_NAME:latest"
-            docker push "$REGISTRY/$IMAGE_NAME:latest"
+          if [ "$PUSH_LATEST_FLAG" = "true" ]; then
+            docker tag "$IMAGE_REF" "$IMAGE_REPO:latest"
+            docker push "$IMAGE_REPO:latest"
           fi
           DIGEST=$(docker image inspect "$IMAGE_REF" --format '{{index .RepoDigests 0}}')
           echo "Publicada: $IMAGE_REF"
@@ -237,16 +243,18 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources: [../k8s/base]
 images:
-  - {name: plataforma-guia, newName: ${REGISTRY}/${IMAGE_NAME}, newTag: ${VERSION}}
+  - {name: plataforma-guia, newName: ${IMAGE_REPO}, newTag: ${VERSION}}
 EOF
             kubectl apply -k .deploy
             kubectl -n "$K8S_NAMESPACE" annotate deploy/plataforma-guia kubernetes.io/change-cause="$VERSION" --overwrite
             kubectl -n "$K8S_NAMESPACE" rollout status deploy/plataforma-guia --timeout=180s
-            kubectl -n "$K8S_NAMESPACE" exec deploy/plataforma-guia -- wget -qO- http://127.0.0.1:8080/api/health
+            # Verificación por el proxy del Service (permiso de solo lectura services/proxy;
+            # la cuenta de Jenkins no puede ejecutar comandos dentro del pod)
+            SVC="/api/v1/namespaces/$K8S_NAMESPACE/services/plataforma-guia:http/proxy"
+            kubectl get --raw "$SVC/api/health"
             echo
             # Monitoreo: la versión recién desplegada publica sus métricas para Prometheus
-            kubectl -n "$K8S_NAMESPACE" exec deploy/plataforma-guia -- wget -qO- http://127.0.0.1:8080/metrics \
-              | grep "^plataforma_build_info{version=\"$VERSION\"} 1"
+            kubectl get --raw "$SVC/metrics" | grep "^plataforma_build_info{version=\\"$VERSION\\"} 1"
             kubectl -n "$K8S_NAMESPACE" rollout history deploy/plataforma-guia | tail -5
           '''
         }
@@ -271,7 +279,7 @@ EOF
     }
     always {
       sh '''
-        docker logout "${REGISTRY%%/*}" >/dev/null 2>&1 || true
+        [ -n "$REGISTRY_HOST" ] && docker logout "$REGISTRY_HOST" >/dev/null 2>&1 || true
       '''
     }
   }
