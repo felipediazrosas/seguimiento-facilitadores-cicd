@@ -19,6 +19,7 @@
      ADMIN_USER / ADMIN_PASS  primer coordinador (si no existe ningún usuario)
      COOKIE_SECURE=1        marca la cookie como Secure (obligatorio con HTTPS)
      SESSION_HOURS=12       duración de la sesión
+     METRICS=1              publica /metrics para Prometheus (desactivado por defecto)
    Si no hay usuarios y no se definen ADMIN_USER/ADMIN_PASS, se crea el
    usuario «coordinador» con una contraseña aleatoria que se muestra UNA vez.
    ============================================================ */
@@ -26,6 +27,7 @@ const http = require('http'),
   fs = require('fs'),
   path = require('path'),
   crypto = require('crypto');
+const { createMetrics } = require('./metrics');
 const ROOT = path.resolve(__dirname, '..');
 const PORT = +process.env.PORT || 8080;
 const DATA_DIR = path.resolve(process.env.DATA_DIR || path.join(ROOT, 'data'));
@@ -451,6 +453,31 @@ async function api(req, res, parts) {
   return send(res, 405, { error: 'method' });
 }
 
+/* Monitoreo (Unidad 3 · DevOps): métricas RED por ruta plantilla. El endpoint
+   /metrics solo existe con METRICS=1; sin esa variable la respuesta es la
+   original (404 de archivo estático) y el servidor se comporta igual. */
+const METRICS_ON = process.env.METRICS === '1';
+const API_ROUTES = new Set(['health', 'login', 'logout', 'me', 'password', 'versions', 'usuarios', ...COLLECTIONS]);
+const metrics = createMetrics({
+  routeOf: p => {
+    if (p === '/metrics') return '/metrics';
+    if (!p.startsWith('/api/')) return 'static';
+    const [col, id] = p.slice(5).split('/').filter(Boolean);
+    if (!API_ROUTES.has(col)) return '/api/otra';
+    return id ? `/api/${col}/:id` : `/api/${col}`;
+  },
+  gauges: () => {
+    const now = Date.now();
+    let active = 0;
+    for (const v of sessions.values()) if (v.exp > now) active++;
+    return {
+      plataforma_sesiones_activas: { help: 'Sesiones de usuario vigentes.', value: active },
+      plataforma_datos_cifrados: { help: '1 si los datos en disco se cifran con DATA_KEY.', value: KEY ? 1 : 0 }
+    };
+  },
+  info: { version: process.env.APP_VERSION || 'dev' }
+});
+
 /* Testeabilidad (Actividad 3 · DevOps): el servidor se construye aquí y solo
    escucha cuando el archivo se ejecuta directamente (node server/server.js).
    Las pruebas automatizadas lo importan con require() y lo levantan en un
@@ -458,6 +485,11 @@ async function api(req, res, parts) {
 const server = http
   .createServer(async (req, res) => {
     const u = new URL(req.url, 'http://x');
+    metrics.observe(req, res, u.pathname);
+    if (METRICS_ON && u.pathname === '/metrics' && req.method === 'GET') {
+      res.writeHead(200, { 'Content-Type': metrics.contentType, 'Cache-Control': 'no-store' });
+      return res.end(metrics.render());
+    }
     let p;
     try {
       p = decodeURIComponent(u.pathname);

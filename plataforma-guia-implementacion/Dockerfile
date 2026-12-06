@@ -32,6 +32,7 @@ LABEL org.opencontainers.image.title="plataforma-guia" \
       org.opencontainers.image.revision="${VCS_REF}"
 
 ENV NODE_ENV=production \
+    APP_VERSION=${APP_VERSION} \
     PORT=8080 \
     DATA_DIR=/data
 

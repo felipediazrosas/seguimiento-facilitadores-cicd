@@ -1,0 +1,11 @@
+# Proveedor de dashboards: Grafana carga los JSON de esta carpeta al arrancar.
+# Los dashboards son código versionado; los cambios en la UI no se conservan.
+apiVersion: 1
+providers:
+  - name: plataforma-guia
+    folder: Plataforma Guía
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false
+    options:
+      path: /var/lib/grafana/dashboards

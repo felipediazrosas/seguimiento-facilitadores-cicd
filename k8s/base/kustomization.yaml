@@ -11,5 +11,6 @@ configMapGenerator:
     literals:
       - COOKIE_SECURE=1 # en el clúster se sirve detrás de HTTPS (Ingress / balanceador)
       - SESSION_HOURS=12
+      - METRICS=1 # publica /metrics para Prometheus (k8s/monitoring)
 generatorOptions:
   disableNameSuffixHash: true

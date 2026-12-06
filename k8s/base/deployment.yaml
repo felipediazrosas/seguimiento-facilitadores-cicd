@@ -31,6 +31,11 @@ spec:
   template:
     metadata:
       labels: { app: plataforma-guia }
+      annotations:
+        # Prometheus (k8s/monitoring) descubre el pod y lee /metrics (Unidad 3)
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8080"
+        prometheus.io/path: /metrics
     spec:
       automountServiceAccountToken: false
       securityContext:
@@ -52,6 +57,8 @@ spec:
               valueFrom: { configMapKeyRef: { name: plataforma-guia-config, key: COOKIE_SECURE } }
             - name: SESSION_HOURS
               valueFrom: { configMapKeyRef: { name: plataforma-guia-config, key: SESSION_HOURS } }
+            - name: METRICS
+              valueFrom: { configMapKeyRef: { name: plataforma-guia-config, key: METRICS } }
             - name: DATA_KEY
               valueFrom: { secretKeyRef: { name: plataforma-guia-secrets, key: DATA_KEY } }
             - name: ADMIN_USER
@@ -103,7 +110,7 @@ spec:
   ports:
     - { name: http, port: 8080, targetPort: http }
 ---
-# Solo se admite tráfico hacia el puerto de la aplicación
+# Solo se admite tráfico hacia el puerto de la aplicación (usuarios y Prometheus)
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:

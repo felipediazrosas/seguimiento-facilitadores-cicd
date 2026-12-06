@@ -13,3 +13,5 @@ reports/
 .env
 .env.*
 !.env.example
+snyk-*.json
+.scannerwork/

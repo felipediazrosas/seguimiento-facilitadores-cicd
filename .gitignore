@@ -20,3 +20,4 @@ kubeconfig*
 
 # Datos del Jenkins local de laboratorio
 jenkins/.env
+.scannerwork/

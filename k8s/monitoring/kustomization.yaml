@@ -1,0 +1,29 @@
+# Stack de monitoreo de la plataforma (Unidad 3): Prometheus + kube-state-metrics + Grafana.
+#   kubectl -n monitoreo create secret generic grafana-admin ...   (ver grafana.yaml)
+#   kubectl apply -k k8s/monitoring
+#   kubectl -n monitoreo port-forward svc/grafana 3000:3000        → http://localhost:3000
+#   kubectl -n monitoreo port-forward svc/prometheus 9090:9090     → http://localhost:9090
+# Los ConfigMaps llevan sufijo hash: si cambia la configuración, el pod se recrea solo.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace.yaml
+  - kube-state-metrics.yaml
+  - prometheus.yaml
+  - grafana.yaml
+configMapGenerator:
+  - name: prometheus-config
+    namespace: monitoreo
+    files: [prometheus.yml]
+  - name: grafana-datasources
+    namespace: monitoreo
+    files: [grafana/datasources.yaml]
+  - name: grafana-dashboard-providers
+    namespace: monitoreo
+    files: [grafana/dashboards.yaml]
+  - name: grafana-alerting
+    namespace: monitoreo
+    files: [grafana/alertas.yaml]
+  - name: grafana-dashboards
+    namespace: monitoreo
+    files: [grafana/plataforma-guia.json]

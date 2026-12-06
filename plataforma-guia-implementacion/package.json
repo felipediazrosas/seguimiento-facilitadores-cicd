@@ -11,10 +11,12 @@
   "scripts": {
     "start": "node server/server.js",
     "lint": "eslint .",
-    "check:syntax": "node --check server/server.js && node --check js/config.js && node --check js/estandar.js && node --check js/store.js && node --check js/excel.js && node --check js/app.js",
+    "check:syntax": "node --check server/server.js && node --check server/metrics.js && node --check js/config.js && node --check js/estandar.js && node --check js/store.js && node --check js/excel.js && node --check js/app.js",
     "test": "node --test --test-reporter=spec \"test/*.test.js\"",
     "pretest:coverage": "node -e \"require('fs').mkdirSync('coverage',{recursive:true})\"",
-    "test:coverage":"node --test --experimental-test-coverage --test-coverage-include=server/** --test-coverage-lines=70 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=coverage/lcov.info \"test/*.test.js\""
+    "test:coverage": "node --test --experimental-test-coverage --test-coverage-include=server/** --test-coverage-lines=70 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=coverage/lcov.info \"test/*.test.js\"",
+    "pretest:ci": "node -e \"['coverage','reports'].forEach(d=>require('fs').mkdirSync(d,{recursive:true}))\"",
+    "test:ci": "node --test --experimental-test-coverage --test-coverage-include=server/** --test-coverage-lines=70 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=coverage/lcov.info --test-reporter=junit --test-reporter-destination=reports/junit.xml \"test/*.test.js\""
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
