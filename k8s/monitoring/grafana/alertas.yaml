@@ -139,7 +139,7 @@ groups:
             model:
               refId: A
               instant: true
-              expr: 'max(sum by (pod) (rate(container_cpu_usage_seconds_total{namespace="seguimiento",container="app"}[5m])) / on() group_left() max(container_spec_cpu_quota{namespace="seguimiento",container="app"} / container_spec_cpu_period{namespace="seguimiento",container="app"}))'
+              expr: 'max(sum by (pod) (rate(container_cpu_usage_seconds_total{namespace="seguimiento",pod=~"plataforma-guia-.*",container=""}[5m])) / on() group_left() max(container_spec_cpu_quota{namespace="seguimiento",pod=~"plataforma-guia-.*",container=""} / container_spec_cpu_period{namespace="seguimiento",pod=~"plataforma-guia-.*",container=""}))'
           - refId: B
             datasourceUid: __expr__
             model: { refId: B, type: reduce, expression: A, reducer: last }
@@ -167,7 +167,7 @@ groups:
             model:
               refId: A
               instant: true
-              expr: 'max(container_memory_working_set_bytes{namespace="seguimiento",container="app"} / container_spec_memory_limit_bytes{namespace="seguimiento",container="app"})'
+              expr: 'max(container_memory_working_set_bytes{namespace="seguimiento",pod=~"plataforma-guia-.*",container=""} / container_spec_memory_limit_bytes{namespace="seguimiento",pod=~"plataforma-guia-.*",container=""})'
           - refId: B
             datasourceUid: __expr__
             model: { refId: B, type: reduce, expression: A, reducer: last }

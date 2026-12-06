@@ -503,7 +503,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (pod) (rate(container_cpu_usage_seconds_total{namespace=\"seguimiento\",container=\"app\"}[2m]))",
+          "expr": "sum by (pod) (rate(container_cpu_usage_seconds_total{namespace=\"seguimiento\",pod=~\"plataforma-guia-.*\",container=\"\"}[2m]))",
           "legendFormat": "{{pod}}",
           "refId": "A"
         },
@@ -512,7 +512,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max(container_spec_cpu_quota{namespace=\"seguimiento\",container=\"app\"} / container_spec_cpu_period{namespace=\"seguimiento\",container=\"app\"})",
+          "expr": "max(container_spec_cpu_quota{namespace=\"seguimiento\",pod=~\"plataforma-guia-.*\",container=\"\"} / container_spec_cpu_period{namespace=\"seguimiento\",pod=~\"plataforma-guia-.*\",container=\"\"})",
           "legendFormat": "límite",
           "refId": "B"
         }
@@ -616,7 +616,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (pod) (container_memory_working_set_bytes{namespace=\"seguimiento\",container=\"app\"})",
+          "expr": "sum by (pod) (container_memory_working_set_bytes{namespace=\"seguimiento\",pod=~\"plataforma-guia-.*\",container=\"\"})",
           "legendFormat": "{{pod}}",
           "refId": "A"
         },
@@ -625,7 +625,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max(container_spec_memory_limit_bytes{namespace=\"seguimiento\",container=\"app\"})",
+          "expr": "max(container_spec_memory_limit_bytes{namespace=\"seguimiento\",pod=~\"plataforma-guia-.*\",container=\"\"})",
           "legendFormat": "límite",
           "refId": "B"
         }
@@ -729,7 +729,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (namespace) (rate(container_cpu_usage_seconds_total{container!=\"\",container!=\"POD\"}[2m]))",
+          "expr": "sum by (namespace) (rate(container_cpu_usage_seconds_total{pod!=\"\",container=\"\"}[2m]))",
           "legendFormat": "{{namespace}}",
           "refId": "A"
         }
@@ -803,7 +803,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (namespace) (container_memory_working_set_bytes{container!=\"\",container!=\"POD\"})",
+          "expr": "sum by (namespace) (container_memory_working_set_bytes{pod!=\"\",container=\"\"})",
           "legendFormat": "{{namespace}}",
           "refId": "A"
         }
