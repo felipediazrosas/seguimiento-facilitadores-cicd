@@ -7,3 +7,5 @@ credentials-binding
 timestamper
 pipeline-stage-view
 pipeline-graph-view
+junit
+plain-credentials

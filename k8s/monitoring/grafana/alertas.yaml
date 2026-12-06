@@ -1,0 +1,209 @@
+# Alertas básicas de Grafana (Grafana-managed), provisionadas como código.
+# Cada regla consulta Prometheus (A), reduce el resultado a un número (B) y lo
+# compara con un umbral (C). Se alerta por SÍNTOMAS que percibe el usuario
+# (disponibilidad, errores, latencia) y por señales de saturación y seguridad.
+# Las notificaciones usan la política por defecto de Grafana. El canal real
+# (correo, Teams, Slack) se configura en el entorno del propietario, no aquí.
+apiVersion: 1
+groups:
+  - orgId: 1
+    name: plataforma-guia
+    folder: Plataforma Guía
+    interval: 30s
+    rules:
+      - uid: plataforma-no-disponible
+        title: Plataforma no disponible
+        condition: C
+        for: 1m
+        noDataState: Alerting
+        execErrState: Alerting
+        labels: { severidad: critica, servicio: plataforma-guia }
+        annotations:
+          summary: Prometheus no logra leer la plataforma desde hace más de 1 minuto.
+          description: "Revisar: kubectl -n seguimiento get pods,events. Si coincide con un despliegue, Jenkins hace rollout undo automáticamente; si no, ver el runbook del postmortem."
+        data:
+          - refId: A
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: prometheus
+            model: { refId: A, expr: 'sum(up{job="plataforma-guia"}) or vector(0)', instant: true }
+          - refId: B
+            datasourceUid: __expr__
+            model: { refId: B, type: reduce, expression: A, reducer: last }
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions: [{ evaluator: { type: lt, params: [1] } }]
+
+      - uid: plataforma-errores-5xx
+        title: Tasa de errores 5xx alta
+        condition: C
+        for: 2m
+        noDataState: OK
+        execErrState: Alerting
+        labels: { severidad: critica, servicio: plataforma-guia }
+        annotations:
+          summary: Más del 5 % de las respuestas son errores 5xx en los últimos 5 minutos.
+          description: Revisar los logs del pod (kubectl logs) y el último despliegue en Jenkins.
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: '(sum(rate(plataforma_http_requests_total{job="plataforma-guia",status=~"5.."}[5m])) or vector(0)) / sum(rate(plataforma_http_requests_total{job="plataforma-guia",route!="/metrics"}[5m]))'
+          - refId: B
+            datasourceUid: __expr__
+            model: { refId: B, type: reduce, expression: A, reducer: last }
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions: [{ evaluator: { type: gt, params: [0.05] } }]
+
+      - uid: plataforma-latencia-p95
+        title: Latencia p95 alta
+        condition: C
+        for: 5m
+        noDataState: OK
+        execErrState: Alerting
+        labels: { severidad: advertencia, servicio: plataforma-guia }
+        annotations:
+          summary: El percentil 95 de la latencia supera 500 ms durante 5 minutos.
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: 'histogram_quantile(0.95, sum by (le) (rate(plataforma_http_request_duration_seconds_bucket{job="plataforma-guia",route!="/metrics"}[5m])))'
+          - refId: B
+            datasourceUid: __expr__
+            model: { refId: B, type: reduce, expression: A, reducer: last }
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions: [{ evaluator: { type: gt, params: [0.5] } }]
+
+      - uid: plataforma-reinicios
+        title: Contenedor de la plataforma reiniciándose
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: Alerting
+        labels: { severidad: advertencia, servicio: plataforma-guia }
+        annotations:
+          summary: El contenedor se reinició en los últimos 10 minutos (crash, OOMKill o liveness fallida).
+          description: "kubectl -n seguimiento describe pod -l app=plataforma-guia (ver Last State y Reason)."
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: 'sum(increase(kube_pod_container_status_restarts_total{namespace="seguimiento"}[10m])) or vector(0)'
+          - refId: B
+            datasourceUid: __expr__
+            model: { refId: B, type: reduce, expression: A, reducer: last }
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions: [{ evaluator: { type: gt, params: [0.5] } }]
+
+      - uid: plataforma-cpu-alta
+        title: CPU de la plataforma cerca del límite
+        condition: C
+        for: 5m
+        noDataState: OK
+        execErrState: Alerting
+        labels: { severidad: advertencia, servicio: plataforma-guia }
+        annotations:
+          summary: El contenedor usa más del 80 % de su límite de CPU durante 5 minutos.
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: 'max(sum by (pod) (rate(container_cpu_usage_seconds_total{namespace="seguimiento",pod=~"plataforma-guia-.*",container=""}[5m])) / on() group_left() max(container_spec_cpu_quota{namespace="seguimiento",pod=~"plataforma-guia-.*",container=""} / container_spec_cpu_period{namespace="seguimiento",pod=~"plataforma-guia-.*",container=""}))'
+          - refId: B
+            datasourceUid: __expr__
+            model: { refId: B, type: reduce, expression: A, reducer: last }
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions: [{ evaluator: { type: gt, params: [0.8] } }]
+
+      - uid: plataforma-memoria-alta
+        title: Memoria de la plataforma cerca del límite
+        condition: C
+        for: 5m
+        noDataState: OK
+        execErrState: Alerting
+        labels: { severidad: advertencia, servicio: plataforma-guia }
+        annotations:
+          summary: El working set supera el 85 % del límite de memoria (riesgo de OOMKill).
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: 'max(container_memory_working_set_bytes{namespace="seguimiento",pod=~"plataforma-guia-.*",container=""} / container_spec_memory_limit_bytes{namespace="seguimiento",pod=~"plataforma-guia-.*",container=""})'
+          - refId: B
+            datasourceUid: __expr__
+            model: { refId: B, type: reduce, expression: A, reducer: last }
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions: [{ evaluator: { type: gt, params: [0.85] } }]
+
+      - uid: plataforma-login-fuerza-bruta
+        title: Posible fuerza bruta en el inicio de sesión
+        condition: C
+        for: 2m
+        noDataState: OK
+        execErrState: Alerting
+        labels: { severidad: advertencia, servicio: plataforma-guia, tipo: seguridad }
+        annotations:
+          summary: Más de 10 inicios de sesión fallidos (401/429) por minuto durante 2 minutos.
+          description: El servidor bloquea 15 minutos tras 5 intentos por usuario e IP; revisar el origen del tráfico.
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: 'sum(rate(plataforma_http_requests_total{job="plataforma-guia",route="/api/login",status=~"401|429"}[5m])) * 60 or vector(0)'
+          - refId: B
+            datasourceUid: __expr__
+            model: { refId: B, type: reduce, expression: A, reducer: last }
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions: [{ evaluator: { type: gt, params: [10] } }]

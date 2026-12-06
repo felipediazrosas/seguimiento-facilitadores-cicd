@@ -1,0 +1,16 @@
+flowchart LR
+  subgraph Fuentes["Fuentes de métricas"]
+    a["App /metrics<br/>RED por ruta plantilla<br/>sesiones · build_info"]
+    b["kubelet · cAdvisor<br/>CPU y memoria por pod"]
+    c["kube-state-metrics<br/>fase · reinicios · réplicas"]
+  end
+  a --> p[("Prometheus<br/>scrape 15 s · TSDB en PVC · 7 d")]
+  b --> p
+  c --> p
+  p --> g["Grafana · datasource provisionado"]
+  g --> d["Dashboard «Plataforma Guía · Operación»<br/>21 paneles · anotaciones de despliegue"]
+  g --> r["7 reglas de alerta (código)"]
+  r --> r1["Disponibilidad · errores 5xx · latencia p95"]
+  r --> r2["Reinicios · CPU · memoria"]
+  r --> r3["Fuerza bruta en el login (seguridad)"]
+  r1 & r2 & r3 --> n["Política de notificación<br/>(canal real: pendiente del propietario)"]

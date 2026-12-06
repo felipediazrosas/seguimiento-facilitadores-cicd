@@ -1,0 +1,42 @@
+2026-12-06T19:35:09Z | INICIO DE LA SIMULACIÓN (game day controlado). Escenario: rotación de DATA_KEY sin re-cifrar los datos.
+2026-12-06T19:35:10Z | Estado previo: 1 réplica disponible; versión bebc9a6e0752-b8
+2026-12-06T19:35:10Z | T0 FALLA INYECTADA: el operador «rota» DATA_KEY en el Secret (valor nuevo, NO mostrado) sin re-cifrar /data
+2026-12-06T19:35:11Z | T0 + reinicio del Deployment (kubectl rollout restart) para aplicar el Secret
+2026-12-06T19:35:19Z | Grafana: Posible_fuer=firing
+2026-12-06T19:36:29Z | Grafana: Plataforma_n=pending Contenedor_d=firing Posible_fuer=firing
+2026-12-06T19:37:29Z | Grafana: Plataforma_n=firing Contenedor_d=firing Posible_fuer=firing
+2026-12-06T19:37:34Z | DETECCIÓN: alerta «Plataforma no disponible» en estado FIRING
+2026-12-06T19:38:12Z | DIAGNÓSTICO 1: kubectl get pods
+NAME                               READY   STATUS             RESTARTS      AGE     IP          NODE             NOMINATED NODE   READINESS GATES
+plataforma-guia-6b89fd66f5-48fq4   0/1     CrashLoopBackOff   4 (73s ago)   2m32s   10.1.0.14   docker-desktop   <none>           <none>
+2026-12-06T19:38:13Z | DIAGNÓSTICO 2: logs del contenedor (intento anterior)
+    at Decipheriv.final (node:internal/crypto/cipher:204:29)
+    at load (/app/server/server.js:55:67)
+    at bootstrap (/app/server/server.js:125:13)
+    at Object.<anonymous> (/app/server/server.js:527:3)
+    at Module._compile (node:internal/modules/cjs/loader:1941:14)
+    at Object..js (node:internal/modules/cjs/loader:2072:10)
+    at Module.load (node:internal/modules/cjs/loader:1663:32)
+    at Module._load (node:internal/modules/cjs/loader:1453:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)
+    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)
+
+Node.js v24.23.0
+Error: Unsupported state or unable to authenticate data
+2026-12-06T19:38:24Z | CAUSA IDENTIFICADA: AES-256-GCM no autentica /data/usuarios.json.enc con la DATA_KEY nueva; bootstrap() falla antes de escuchar → CrashLoopBackOff. Los datos NO se modificaron (la app falla antes de escribir).
+2026-12-06T19:38:25Z | MITIGACIÓN: restaurar la DATA_KEY anterior desde el respaldo del gestor de secretos (jenkins/secrets/plataforma-guia.env) y reiniciar
+deployment "plataforma-guia" successfully rolled out
+2026-12-06T19:38:32Z | RECUPERACIÓN: pod listo; /api/health → {"ok":true,"auth":true,"encrypted":true}
+2026-12-06T19:38:43Z | INTEGRIDAD: sha256 de usuarios.json.enc igual al respaldo previo: SÍ
+2026-12-06T19:38:43Z | VERIFICACIÓN FUNCIONAL: login del coordinador → HTTP 200
+2026-12-06T19:39:00Z | RESOLUCIÓN: alerta «Plataforma no disponible» vuelve a Normal
+----------------------------------------------------------------------------------------------
+RESUMEN DE TIEMPOS (UTC, medidos por la bitácora)
+  Inicio del impacto (T0, reinicio con clave errónea) ......... 19:35:11
+  Primera alerta (Contenedor reiniciándose, FIRING) ........... 19:36:29   (T0 + 1 min 18 s)
+  Alerta de disponibilidad (Plataforma no disponible, FIRING) . 19:37:29   (T0 + 2 min 18 s)  = TTD
+  Causa identificada (logs: "unable to authenticate data") .... 19:38:24   (T0 + 3 min 13 s)
+  Servicio restablecido (pod Ready, /api/health OK) ........... 19:38:32   (T0 + 3 min 21 s)  = TTR
+  Alerta resuelta en Grafana .................................. 19:39:00   (T0 + 3 min 49 s)
+  Pérdida de datos: ninguna (sha256 idéntico al respaldo). Sesiones activas: perdidas (en memoria).
+----------------------------------------------------------------------------------------------

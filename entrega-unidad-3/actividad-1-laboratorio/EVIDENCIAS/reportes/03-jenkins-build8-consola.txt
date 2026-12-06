@@ -1,0 +1,610 @@
+Started by an SCM change
+Obtained Jenkinsfile from git https://github.com/felipediazrosas/seguimiento-facilitadores-cicd.git
+[Pipeline] Start of Pipeline
+[Pipeline] node
+Running on Jenkins in /var/jenkins_home/workspace/plataforma-guia-cd
+[Pipeline] {
+[Pipeline] stage
+[Pipeline] { (Declarative: Checkout SCM)
+[Pipeline] checkout
+Selected Git installation does not exist. Using Default
+The recommended git tool is: NONE
+No credentials specified
+ > git rev-parse --resolve-git-dir /var/jenkins_home/workspace/plataforma-guia-cd/.git # timeout=10
+Fetching changes from the remote Git repository
+ > git config remote.origin.url https://github.com/felipediazrosas/seguimiento-facilitadores-cicd.git # timeout=10
+Fetching upstream changes from https://github.com/felipediazrosas/seguimiento-facilitadores-cicd.git
+ > git --version # timeout=10
+ > git --version # 'git version 2.47.3'
+ > git fetch --tags --force --progress -- https://github.com/felipediazrosas/seguimiento-facilitadores-cicd.git +refs/heads/*:refs/remotes/origin/* # timeout=10
+ > git rev-parse refs/remotes/origin/feat/u3-seguridad-monitoreo^{commit} # timeout=10
+Checking out Revision bebc9a6e07525466fc0423645092218df2cb78de (refs/remotes/origin/feat/u3-seguridad-monitoreo)
+ > git config core.sparsecheckout # timeout=10
+ > git checkout -f bebc9a6e07525466fc0423645092218df2cb78de # timeout=10
+Commit message: "fix(deps): cross-spawn 7.1.2 y minimatch 11.0.10 (npm audit: CRITICAL GHSA-ghv9-86vm-4v8m)"
+ > git rev-list --no-walk cc3fbe9df1a484aa01f4a815f43d870fb5a28bbf # timeout=10
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] withEnv
+[Pipeline] {
+[Pipeline] withEnv
+[Pipeline] {
+[Pipeline] timestamps
+[Pipeline] {
+[Pipeline] timeout
+[2026-12-06T19:26:12.143Z] Timeout set to expire in 30 min
+[Pipeline] {
+[Pipeline] stage
+[Pipeline] { (Clonar repositorio)
+[Pipeline] checkout
+[2026-12-06T19:26:12.213Z] Selected Git installation does not exist. Using Default
+[2026-12-06T19:26:12.213Z] The recommended git tool is: NONE
+[2026-12-06T19:26:12.213Z] No credentials specified
+[2026-12-06T19:26:12.213Z]  > git rev-parse --resolve-git-dir /var/jenkins_home/workspace/plataforma-guia-cd/.git # timeout=10
+[2026-12-06T19:26:12.216Z] Fetching changes from the remote Git repository
+[2026-12-06T19:26:12.219Z]  > git config remote.origin.url https://github.com/felipediazrosas/seguimiento-facilitadores-cicd.git # timeout=10
+[2026-12-06T19:26:12.222Z] Fetching upstream changes from https://github.com/felipediazrosas/seguimiento-facilitadores-cicd.git
+[2026-12-06T19:26:12.222Z]  > git --version # timeout=10
+[2026-12-06T19:26:12.224Z]  > git --version # 'git version 2.47.3'
+[2026-12-06T19:26:12.224Z]  > git fetch --tags --force --progress -- https://github.com/felipediazrosas/seguimiento-facilitadores-cicd.git +refs/heads/*:refs/remotes/origin/* # timeout=10
+[2026-12-06T19:26:12.742Z]  > git rev-parse refs/remotes/origin/feat/u3-seguridad-monitoreo^{commit} # timeout=10
+[2026-12-06T19:26:12.748Z] Checking out Revision bebc9a6e07525466fc0423645092218df2cb78de (refs/remotes/origin/feat/u3-seguridad-monitoreo)
+[2026-12-06T19:26:12.748Z]  > git config core.sparsecheckout # timeout=10
+[2026-12-06T19:26:12.753Z]  > git checkout -f bebc9a6e07525466fc0423645092218df2cb78de # timeout=10
+[2026-12-06T19:26:12.759Z] Commit message: "fix(deps): cross-spawn 7.1.2 y minimatch 11.0.10 (npm audit: CRITICAL GHSA-ghv9-86vm-4v8m)"
+[Pipeline] script
+[Pipeline] {
+[Pipeline] sh
+[2026-12-06T19:26:13.062Z] + git rev-parse --short=12 HEAD
+[Pipeline] sh
+[2026-12-06T19:26:13.361Z] + git rev-parse HEAD
+[Pipeline] sh
+[2026-12-06T19:26:13.695Z] + [ -f /.dockerenv ]
+[2026-12-06T19:26:13.695Z] + hostname
+[2026-12-06T19:26:13.695Z] + echo --volumes-from 66ab5f0025c7
+[Pipeline] }
+[Pipeline] // script
+[Pipeline] sh
+[2026-12-06T19:26:14.009Z] + git log -1 --format=Commit %H · %an · %s
+[2026-12-06T19:26:14.009Z] Commit bebc9a6e07525466fc0423645092218df2cb78de · Luis Felipe Diaz Rosas · fix(deps): cross-spawn 7.1.2 y minimatch 11.0.10 (npm audit: CRITICAL GHSA-ghv9-86vm-4v8m)
+[Pipeline] echo
+[2026-12-06T19:26:14.040Z] Imagen a construir: localhost:5000/plataforma-guia:bebc9a6e0752-b8
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Validar (lint + pruebas + cobertura))
+[Pipeline] sh
+[2026-12-06T19:26:14.386Z] + id -u
+[2026-12-06T19:26:14.386Z] + id -g
+[2026-12-06T19:26:14.386Z] + docker run --rm --volumes-from 66ab5f0025c7 -u 1000:1000 -e HOME=/tmp -e npm_config_cache=/tmp/.npm -w /var/jenkins_home/workspace/plataforma-guia-cd/plataforma-guia-implementacion node:24-alpine sh -c npm ci --no-audit --no-fund && npm run check:syntax && npm run lint && npm run test:ci
+[2026-12-06T19:26:16.870Z] 
+[2026-12-06T19:26:16.870Z] added 80 packages in 2s
+[2026-12-06T19:26:16.870Z] npm notice
+[2026-12-06T19:26:16.870Z] npm notice New major version of npm available! 11.19.1 -> 12.2.3
+[2026-12-06T19:26:16.870Z] npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+[2026-12-06T19:26:16.870Z] npm notice To update run: npm install -g npm@12.2.3
+[2026-12-06T19:26:16.870Z] npm notice
+[2026-12-06T19:26:16.870Z] 
+[2026-12-06T19:26:16.870Z] > plataforma-guia-implementacion@1.2.0 check:syntax
+[2026-12-06T19:26:16.870Z] > node --check server/server.js && node --check server/metrics.js && node --check js/config.js && node --check js/estandar.js && node --check js/store.js && node --check js/excel.js && node --check js/app.js
+[2026-12-06T19:26:16.870Z] 
+[2026-12-06T19:26:17.121Z] 
+[2026-12-06T19:26:17.121Z] > plataforma-guia-implementacion@1.2.0 lint
+[2026-12-06T19:26:17.121Z] > eslint .
+[2026-12-06T19:26:17.121Z] 
+[2026-12-06T19:26:18.466Z] 
+[2026-12-06T19:26:18.466Z] > plataforma-guia-implementacion@1.2.0 pretest:ci
+[2026-12-06T19:26:18.466Z] > node -e "['coverage','reports'].forEach(d=>require('fs').mkdirSync(d,{recursive:true}))"
+[2026-12-06T19:26:18.466Z] 
+[2026-12-06T19:26:18.466Z] 
+[2026-12-06T19:26:18.466Z] > plataforma-guia-implementacion@1.2.0 test:ci
+[2026-12-06T19:26:18.466Z] > node --test --experimental-test-coverage --test-coverage-include=server/** --test-coverage-lines=70 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=coverage/lcov.info --test-reporter=junit --test-reporter-destination=reports/junit.xml "test/*.test.js"
+[2026-12-06T19:26:18.466Z] 
+[2026-12-06T19:26:18.717Z] (node:119) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 end listeners added to [TestsStream]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+[2026-12-06T19:26:18.717Z] (Use `node --trace-warnings ...` to show where the warning was created)
+[2026-12-06T19:26:18.717Z] ✔ el proceso estándar tiene nueve etapas numeradas del 1 al 9 (2.98759ms)
+[2026-12-06T19:26:18.717Z] ✔ cada etapa tiene título, entradas, salidas, pasos, checklist y criterio de terminado (0.426115ms)
+[2026-12-06T19:26:18.717Z] ✔ los controles del checklist no se repiten dentro de una etapa (0.216823ms)
+[2026-12-06T19:26:18.717Z] ✔ hay dieciséis plantillas de mensaje con identificador único (0.139125ms)
+[2026-12-06T19:26:18.717Z] ✔ toda plantilla referenciada por una etapa existe (0.402447ms)
+[2026-12-06T19:26:18.717Z] ✔ el checklist diario tiene once controles en tres momentos del día (0.299458ms)
+[2026-12-06T19:26:18.717Z] ✔ el ritmo semanal fija el miércoles como día de monitoreo (0.170713ms)
+[2026-12-06T19:26:18.717Z] 
+[2026-12-06T19:26:18.717Z]   Primer usuario creado →  usuario: coord.metricas   contraseña: (la de ADMIN_PASS)
+[2026-12-06T19:26:18.717Z]   Cámbiela después de entrar (menú de usuario → Cambiar contraseña).
+[2026-12-06T19:26:18.717Z] 
+[2026-12-06T19:26:18.968Z] ▶ Endpoint /metrics (METRICS=1)
+[2026-12-06T19:26:18.968Z]   ✔ expone build_info con la versión y las métricas del proceso (153.972069ms)
+[2026-12-06T19:26:18.968Z]   ✔ cuenta peticiones por ruta PLANTILLA y estado (sin IDs ni usuarios en las etiquetas) (57.796413ms)
+[2026-12-06T19:26:18.968Z]   ✔ el histograma de duración es acumulativo y coherente con _count (13.946422ms)
+[2026-12-06T19:26:19.218Z]   ✔ cuenta las sesiones activas después de un login válido (61.772783ms)
+[2026-12-06T19:26:19.218Z]   ✔ las rutas desconocidas de la API se agrupan (cardinalidad acotada) (4.045816ms)
+[2026-12-06T19:26:19.218Z] ✔ Endpoint /metrics (METRICS=1) (294.593493ms)
+[2026-12-06T19:26:19.218Z] ▶ createMetrics (unidad)
+[2026-12-06T19:26:19.218Z]   ✔ escapa comillas, barras y saltos de línea en las etiquetas (0.442452ms)
+[2026-12-06T19:26:19.218Z]   ✔ normaliza métodos HTTP desconocidos a OTHER (0.508635ms)
+[2026-12-06T19:26:19.218Z] ✔ createMetrics (unidad) (1.187508ms)
+[2026-12-06T19:26:19.218Z] ▶ fase() — documentación, sección 7 «Reglas de negocio»
+[2026-12-06T19:26:19.218Z]   ✔ sin fechas → «Sin fecha» (3.776648ms)
+[2026-12-06T19:26:19.218Z]   ✔ faltan 8 días o más para iniciar → «Prox. Inicio» (0.640491ms)
+[2026-12-06T19:26:19.218Z]   ✔ entre 7 días antes y 5 días después del inicio → «Alistamiento» (0.268343ms)
+[2026-12-06T19:26:19.218Z]   ✔ curso en marcha lejos del cierre → «Desarrollo» (0.453954ms)
+[2026-12-06T19:26:19.218Z]   ✔ a 7 días o menos del cierre → «Cierre» (0.443261ms)
+[2026-12-06T19:26:19.218Z]   ✔ cierre vencido sin reporte → «Pend. Reporte Cierre» (0.582862ms)
+[2026-12-06T19:26:19.218Z]   ✔ con reporte de cierre en el Excel → «Cerrado» (0.451338ms)
+[2026-12-06T19:26:19.218Z]   ✔ con reporte de cierre registrado en la plataforma → «Cerrado» (3.917436ms)
+[2026-12-06T19:26:19.218Z]   ✔ el alistamiento tiene prioridad sobre el reporte de cierre (orden de la regla) (1.059201ms)
+[2026-12-06T19:26:19.218Z] ✔ fase() — documentación, sección 7 «Reglas de negocio» (15.280661ms)
+[2026-12-06T19:26:19.218Z] ▶ Pesos del índice de carga — documentación, sección 7
+[2026-12-06T19:26:19.218Z]   ✔ Alistamiento 0,17 · Desarrollo 0,73 · Cierre y pendiente 0,10 · resto 0 (0.212572ms)
+[2026-12-06T19:26:19.218Z] ✔ Pesos del índice de carga — documentación, sección 7 (0.331966ms)
+[2026-12-06T19:26:19.218Z] ▶ Utilidades de Excel (js/excel.js)
+[2026-12-06T19:26:19.218Z]   ✔ nz() normaliza encabezados sin importar tildes, mayúsculas ni espacios (0.365548ms)
+[2026-12-06T19:26:19.218Z]   ✔ colL() y colN() convierten columnas en ambos sentidos (A, Z, AA, AZ, XFD) (0.706557ms)
+[2026-12-06T19:26:19.218Z]   ✔ chunks() parte los datos en bloques menores al límite sin perder elementos (4.973285ms)
+[2026-12-06T19:26:19.218Z]   ✔ xesc() escapa XML y elimina caracteres de control no válidos (0.832488ms)
+[2026-12-06T19:26:19.218Z] ✔ Utilidades de Excel (js/excel.js) (7.302998ms)
+[2026-12-06T19:26:19.218Z] 
+[2026-12-06T19:26:19.218Z]   Primer usuario creado →  usuario: coord.test   contraseña: (la de ADMIN_PASS)
+[2026-12-06T19:26:19.218Z]   Cámbiela después de entrar (menú de usuario → Cambiar contraseña).
+[2026-12-06T19:26:19.218Z] 
+[2026-12-06T19:26:19.218Z] ▶ Salud y protecciones
+[2026-12-06T19:26:19.218Z]   ✔ GET /api/health responde 200 sin sesión e informa cifrado (146.249252ms)
+[2026-12-06T19:26:19.218Z]   ✔ una escritura sin el encabezado X-Requested-With es rechazada (anti-CSRF) (20.330985ms)
+[2026-12-06T19:26:19.218Z]   ✔ las rutas protegidas exigen sesión (401) (14.688621ms)
+[2026-12-06T19:26:19.218Z] ✔ Salud y protecciones (185.027103ms)
+[2026-12-06T19:26:19.218Z] ▶ Autenticación
+[2026-12-06T19:26:19.218Z]   ✔ credenciales incorrectas → 401 sin revelar detalles (66.772853ms)
+[2026-12-06T19:26:19.218Z]   ✔ login correcto entrega cookie HttpOnly y SameSite=Strict (52.109963ms)
+[2026-12-06T19:26:19.218Z]   ✔ GET /api/me devuelve el usuario de la sesión (3.37545ms)
+[2026-12-06T19:26:19.218Z]   ✔ bloqueo de 15 minutos tras 5 intentos fallidos (429) (13.600995ms)
+[2026-12-06T19:26:19.218Z] ✔ Autenticación (136.727388ms)
+[2026-12-06T19:26:19.218Z] ▶ Usuarios
+[2026-12-06T19:26:19.218Z]   ✔ coordinación crea un facilitador vinculado al Excel (49.256921ms)
+[2026-12-06T19:26:19.218Z]   ✔ contraseña corta (< 8) → 400; usuario duplicado → 409; rol inválido → 400 (6.26091ms)
+[2026-12-06T19:26:19.218Z]   ✔ coordinación no puede quitarse su propio rol (3.564758ms)
+[2026-12-06T19:26:19.218Z]   ✔ el facilitador inicia sesión y no puede gestionar usuarios (403) (48.628663ms)
+[2026-12-06T19:26:19.218Z] ✔ Usuarios (108.39044ms)
+[2026-12-06T19:26:19.218Z] ▶ Autorización por rol (aplicada por el servidor)
+[2026-12-06T19:26:19.218Z]   ✔ coordinación carga los datos del Excel (8.16592ms)
+[2026-12-06T19:26:19.218Z]   ✔ el facilitador solo recibe sus cursos, sus módulos y su ficha (5.271334ms)
+[2026-12-06T19:26:19.218Z]   ✔ el facilitador no puede escribir en los datos del Excel (403) (2.416124ms)
+[2026-12-06T19:26:19.218Z]   ✔ novedad en un curso ajeno → 403; en el propio → 201 con fa fijado por el servidor (5.656697ms)
+[2026-12-06T19:26:19.218Z]   ✔ indicaciones: el facilitador solo modifica est, fh y resp (9.665716ms)
+[2026-12-06T19:26:19.218Z]   ✔ checklist diario: coordinación consulta pero no diligencia (403) (6.283634ms)
+[2026-12-06T19:26:19.218Z]   ✔ ids inválidos → 400 y colecciones desconocidas → 404 (3.991681ms)
+[2026-12-06T19:26:19.218Z]   ✔ /api/versions cambia después de una escritura (9.847669ms)
+[2026-12-06T19:26:19.218Z] ✔ Autorización por rol (aplicada por el servidor) (52.649723ms)
+[2026-12-06T19:26:19.218Z] ▶ Datos en disco
+[2026-12-06T19:26:19.218Z]   ✔ los archivos de datos y usuarios quedan cifrados (no contienen texto plano) (3.688871ms)
+[2026-12-06T19:26:19.218Z] ✔ Datos en disco (4.051549ms)
+[2026-12-06T19:26:19.218Z] ▶ Archivos estáticos
+[2026-12-06T19:26:19.218Z]   ✔ sirve index.html en / (14.433649ms)
+[2026-12-06T19:26:19.218Z]   ✔ nunca expone el código del servidor, archivos ocultos ni rutas fuera de la raíz (11.505515ms)
+[2026-12-06T19:26:19.218Z]   ✔ sin METRICS=1 no existe /metrics (comportamiento original) (1.908118ms)
+[2026-12-06T19:26:19.218Z] ✔ Archivos estáticos (28.98127ms)
+[2026-12-06T19:26:19.469Z] ℹ tests 51
+[2026-12-06T19:26:19.469Z] ℹ suites 11
+[2026-12-06T19:26:19.469Z] ℹ pass 51
+[2026-12-06T19:26:19.469Z] ℹ fail 0
+[2026-12-06T19:26:19.469Z] ℹ cancelled 0
+[2026-12-06T19:26:19.469Z] ℹ skipped 0
+[2026-12-06T19:26:19.469Z] ℹ todo 0
+[2026-12-06T19:26:19.469Z] ℹ duration_ms 840.18259
+[2026-12-06T19:26:19.469Z] ℹ start of coverage report
+[2026-12-06T19:26:19.469Z] ℹ ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+[2026-12-06T19:26:19.469Z] ℹ file        | line % | branch % | funcs % | uncovered lines
+[2026-12-06T19:26:19.469Z] ℹ ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+[2026-12-06T19:26:19.469Z] ℹ server      |        |          |         | 
+[2026-12-06T19:26:19.469Z] ℹ  metrics.js | 100.00 |   100.00 |  100.00 | 
+[2026-12-06T19:26:19.469Z] ℹ  server.js  |  83.18 |    71.43 |   95.45 | 49-57 159-161 164-166 184 207-212 222 241-242 249-250 299-302 306-319 334-337 345-346 372-377 379-391 393-394 429-430 447-453 497-498 527-533
+[2026-12-06T19:26:19.469Z] ℹ ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+[2026-12-06T19:26:19.469Z] ℹ all files   |  86.05 |    74.05 |   96.49 | 
+[2026-12-06T19:26:19.469Z] ℹ ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+[2026-12-06T19:26:19.469Z] ℹ end of coverage report
+Post stage
+[Pipeline] junit
+[2026-12-06T19:26:19.741Z] Recording test results
+[2026-12-06T19:26:19.759Z] [Checks API] No suitable checks publisher found.
+[Pipeline] archiveArtifacts
+[2026-12-06T19:26:19.779Z] Archiving artifacts
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Análisis estático (SonarQube))
+[Pipeline] withCredentials
+[2026-12-06T19:26:19.935Z] Masking supported pattern matches of $SONAR_TOKEN
+[Pipeline] {
+[Pipeline] sh
+[2026-12-06T19:26:20.222Z] + [ -z **** ]
+[2026-12-06T19:26:20.222Z] + sed -i s#^SF:#SF:plataforma-guia-implementacion/# plataforma-guia-implementacion/coverage/lcov.info
+[2026-12-06T19:26:20.222Z] + id -u
+[2026-12-06T19:26:20.222Z] + id -g
+[2026-12-06T19:26:20.223Z] + docker run --rm --volumes-from 66ab5f0025c7 --network jenkins_default -u 1000:1000 -w /var/jenkins_home/workspace/plataforma-guia-cd -e SONAR_HOST_URL -e SONAR_TOKEN -e SONAR_USER_HOME=/tmp/.sonar sonarsource/sonar-scanner-cli:12.4.0.4321_8.4.0 -Dsonar.projectKey=plataforma-guia -Dsonar.projectVersion=bebc9a6e0752-b8 -Dsonar.scm.revision=bebc9a6e07525466fc0423645092218df2cb78de -Dsonar.working.directory=/var/jenkins_home/workspace/plataforma-guia-cd/.scannerwork -Dsonar.qualitygate.wait=true -Dsonar.qualitygate.timeout=300
+[2026-12-06T19:26:20.774Z] 19:26:20.633 WARN  Property 'sonar.working.directory' with value '/tmp/.scannerwork' is overridden with value '/var/jenkins_home/workspace/plataforma-guia-cd/.scannerwork'
+[2026-12-06T19:26:20.774Z] 19:26:20.639 INFO  Scanner configuration file: /opt/sonar-scanner/conf/sonar-scanner.properties
+[2026-12-06T19:26:20.774Z] 19:26:20.640 INFO  Project root configuration file: /var/jenkins_home/workspace/plataforma-guia-cd/sonar-project.properties
+[2026-12-06T19:26:20.774Z] 19:26:20.657 INFO  SonarScanner CLI 8.4.0.16527
+[2026-12-06T19:26:20.774Z] 19:26:20.670 INFO  Linux 6.18.40.1-microsoft-standard-WSL2 amd64
+[2026-12-06T19:26:22.118Z] 19:26:21.990 INFO  Communicating with SonarQube Community Build 26.10.0.133078
+[2026-12-06T19:26:22.118Z] 19:26:21.992 INFO  JRE provisioning: os[linux], arch[x86_64]
+[2026-12-06T19:26:25.348Z] 19:26:25.019 INFO  Starting SonarScanner Engine...
+[2026-12-06T19:26:25.348Z] 19:26:25.020 INFO  Java 21.0.12.1 Eclipse Adoptium (64-bit)
+[2026-12-06T19:26:26.693Z] 19:26:26.390 INFO  Load global settings
+[2026-12-06T19:26:26.693Z] 19:26:26.522 INFO  Load global settings (done) | time=130ms
+[2026-12-06T19:26:26.693Z] 19:26:26.528 INFO  Server id: 147B411E-AaJMvCE6YpZjQFJEAoTk
+[2026-12-06T19:26:26.693Z] 19:26:26.540 INFO  Loading required plugins
+[2026-12-06T19:26:26.693Z] 19:26:26.540 INFO  Load plugins index
+[2026-12-06T19:26:26.693Z] 19:26:26.558 INFO  Load plugins index (done) | time=18ms
+[2026-12-06T19:26:26.693Z] 19:26:26.559 INFO  Load/download plugins
+[2026-12-06T19:26:26.944Z] 19:26:26.885 INFO  Load/download plugins (done) | time=326ms
+[2026-12-06T19:26:27.495Z] 19:26:27.214 INFO  Load project settings for component key: 'plataforma-guia'
+[2026-12-06T19:26:27.495Z] 19:26:27.236 INFO  Load project settings for component key: 'plataforma-guia' (done) | time=22ms
+[2026-12-06T19:26:27.495Z] 19:26:27.252 INFO  Process project properties
+[2026-12-06T19:26:27.495Z] 19:26:27.265 INFO  Process project properties (done) | time=12ms
+[2026-12-06T19:26:27.495Z] 19:26:27.277 INFO  Project key: plataforma-guia
+[2026-12-06T19:26:27.495Z] 19:26:27.277 INFO  Base dir: /var/jenkins_home/workspace/plataforma-guia-cd
+[2026-12-06T19:26:27.495Z] 19:26:27.277 INFO  Working dir: /var/jenkins_home/workspace/plataforma-guia-cd/.scannerwork
+[2026-12-06T19:26:27.495Z] 19:26:27.443 INFO  Load quality profiles
+[2026-12-06T19:26:27.746Z] 19:26:27.522 INFO  Load quality profiles (done) | time=78ms
+[2026-12-06T19:26:27.746Z] 19:26:27.584 INFO  Load active rules
+[2026-12-06T19:26:27.997Z] 19:26:27.830 INFO  Load active rules (done) | time=246ms
+[2026-12-06T19:26:27.997Z] 19:26:27.838 INFO  Load analysis cache
+[2026-12-06T19:26:27.997Z] 19:26:27.862 INFO  Load analysis cache | time=24ms
+[2026-12-06T19:26:27.997Z] 19:26:27.948 INFO  Preprocessing files...
+[2026-12-06T19:26:28.248Z] 19:26:28.037 INFO  1 language detected in 12 preprocessed files (done) | time=89ms
+[2026-12-06T19:26:28.248Z] 19:26:28.038 INFO  0 files ignored because of inclusion/exclusion patterns
+[2026-12-06T19:26:28.248Z] 19:26:28.039 INFO  0 files ignored because of scm ignore settings
+[2026-12-06T19:26:28.248Z] 19:26:28.043 INFO  Loading plugins for detected languages
+[2026-12-06T19:26:28.248Z] 19:26:28.043 INFO  Load/download plugins
+[2026-12-06T19:26:29.160Z] 19:26:28.878 INFO  Load/download plugins (done) | time=834ms
+[2026-12-06T19:26:29.160Z] 19:26:29.015 INFO  Load project repositories
+[2026-12-06T19:26:29.160Z] 19:26:29.124 INFO  Load project repositories (done) | time=108ms
+[2026-12-06T19:26:29.160Z] 19:26:29.153 INFO  Indexing files...
+[2026-12-06T19:26:29.160Z] 19:26:29.153 INFO  Project configuration:
+[2026-12-06T19:26:29.160Z] 19:26:29.154 INFO    Excluded sources: **/node_modules/**, **/vendor/**, **/coverage/**
+[2026-12-06T19:26:29.410Z] 19:26:29.166 INFO  12 files indexed (done) | time=13ms
+[2026-12-06T19:26:29.411Z] 19:26:29.167 INFO  Quality profile for js: Sonar way core
+[2026-12-06T19:26:29.411Z] 19:26:29.168 INFO  ------------- Run sensors on module Guía de estandarización y seguimiento de facilitadores
+[2026-12-06T19:26:29.411Z] 19:26:29.209 INFO  Load metrics repository
+[2026-12-06T19:26:29.411Z] 19:26:29.228 INFO  Load metrics repository (done) | time=19ms
+[2026-12-06T19:26:29.661Z] 19:26:29.589 INFO  Reflections took 98 ms to scan 1 urls, producing 30 keys and 303 values
+[2026-12-06T19:26:29.912Z] 19:26:29.702 INFO  Sensor IaC YAML File Type Classification Sensor [iac]
+[2026-12-06T19:26:29.912Z] 19:26:29.707 INFO  Sensor IaC YAML File Type Classification Sensor [iac] (done) | time=4ms
+[2026-12-06T19:26:29.912Z] 19:26:29.707 INFO  Sensor IaC hadolint report Sensor [iac]
+[2026-12-06T19:26:29.912Z] 19:26:29.707 INFO  Sensor IaC hadolint report Sensor [iac] (done) | time=0ms
+[2026-12-06T19:26:29.912Z] 19:26:29.708 INFO  Sensor Java Config Sensor [iac]
+[2026-12-06T19:26:29.912Z] 19:26:29.708 INFO  There are no files to be analyzed for the Java language
+[2026-12-06T19:26:29.912Z] 19:26:29.708 INFO  Sensor Java Config Sensor [iac] (done) | time=0ms
+[2026-12-06T19:26:29.912Z] 19:26:29.708 INFO  Sensor IaC Docker Sensor [iac]
+[2026-12-06T19:26:29.912Z] 19:26:29.712 INFO  There are no files to be analyzed for the Docker language
+[2026-12-06T19:26:29.912Z] 19:26:29.713 INFO  Sensor IaC Docker Sensor [iac] (done) | time=3ms
+[2026-12-06T19:26:29.912Z] 19:26:29.713 INFO  Sensor HTML [web]
+[2026-12-06T19:26:29.912Z] 19:26:29.722 INFO  Sensor HTML [web] (done) | time=9ms
+[2026-12-06T19:26:29.912Z] 19:26:29.722 INFO  Sensor JavaScript/TypeScript Coverage [javascript]
+[2026-12-06T19:26:29.912Z] 19:26:29.724 INFO  Analysing [/var/jenkins_home/workspace/plataforma-guia-cd/plataforma-guia-implementacion/coverage/lcov.info]
+[2026-12-06T19:26:29.912Z] 19:26:29.778 INFO  Sensor JavaScript/TypeScript Coverage [javascript] (done) | time=55ms
+[2026-12-06T19:26:29.912Z] 19:26:29.778 INFO  Sensor TextAndSecretsSensor [text]
+[2026-12-06T19:26:29.912Z] 19:26:29.796 INFO  Available processors: 20
+[2026-12-06T19:26:29.912Z] 19:26:29.796 INFO  Using 20 threads for analysis.
+[2026-12-06T19:26:30.464Z] 19:26:30.201 INFO  Start fetching files for the text and secrets analysis
+[2026-12-06T19:26:30.464Z] 19:26:30.213 INFO  Using Git CLI to retrieve dirty files
+[2026-12-06T19:26:30.464Z] 19:26:30.222 INFO  Retrieving language associated files and files included via "sonar.text.inclusions" that are tracked by git
+[2026-12-06T19:26:30.464Z] 19:26:30.223 INFO  Starting the text and secrets analysis
+[2026-12-06T19:26:30.464Z] 19:26:30.226 INFO  12 source files to be analyzed for the text and secrets analysis
+[2026-12-06T19:26:30.464Z] 19:26:30.365 INFO  12/12 source files have been analyzed for the text and secrets analysis
+[2026-12-06T19:26:30.464Z] 19:26:30.369 INFO  Sensor TextAndSecretsSensor [text] (done) | time=590ms
+[2026-12-06T19:26:30.464Z] 19:26:30.372 INFO  ------------- Run sensors on project
+[2026-12-06T19:26:30.715Z] 19:26:30.647 INFO  Sensor JavaScript/TypeScript/CSS analysis [javascript]
+[2026-12-06T19:26:30.966Z] 19:26:30.915 INFO  Detected os: Linux arch: amd64 alpine: false. Platform: LINUX_X64
+[2026-12-06T19:26:30.966Z] 19:26:30.916 INFO  Deploy location /tmp/.sonar/js/node-runtime, tagetRuntime: /tmp/.sonar/js/node-runtime/node,  version: /tmp/.sonar/js/node-runtime/version.txt
+[2026-12-06T19:26:35.090Z] 19:26:34.293 INFO  Using embedded Node.js runtime.
+[2026-12-06T19:26:35.090Z] 19:26:34.293 INFO  Using Node.js executable: '/tmp/.sonar/js/node-runtime/node'.
+[2026-12-06T19:26:36.951Z] 19:26:36.596 INFO  Memory configuration: OS (15810 MB), Node.js (4288 MB).
+[2026-12-06T19:26:36.951Z] 19:26:36.609 INFO  gRPC analyze-project server listening on 127.0.0.1:40619
+[2026-12-06T19:26:36.951Z] 19:26:36.803 INFO  Plugin version: [14.0.0.46108]
+[2026-12-06T19:26:40.180Z] 19:26:39.486 INFO  Found 0 tsconfig.json file(s): []
+[2026-12-06T19:26:42.664Z] 19:26:42.384 INFO  12 source files to be analyzed
+[2026-12-06T19:26:42.664Z] 19:26:42.385 INFO  Analyzing 12 file(s) using default options [lib: lib.es2024.d.ts, lib.dom.d.ts]
+[2026-12-06T19:26:42.664Z] 19:26:42.385 INFO  12/12 source files have been analyzed
+[2026-12-06T19:26:42.664Z] 19:26:42.398 INFO  Hit the cache for 0 out of 12
+[2026-12-06T19:26:42.664Z] 19:26:42.398 INFO  Miss the cache for 12 out of 12: ANALYSIS_MODE_INELIGIBLE [12/12]
+[2026-12-06T19:26:42.664Z] 19:26:42.399 INFO  Sensor JavaScript/TypeScript/CSS analysis [javascript] (done) | time=11751ms
+[2026-12-06T19:26:42.664Z] 19:26:42.399 INFO  Sensor IaC Project Sensor [iac]
+[2026-12-06T19:26:42.664Z] 19:26:42.401 INFO  Sensor IaC Project Sensor [iac] (done) | time=2ms
+[2026-12-06T19:26:42.664Z] 19:26:42.401 INFO  Sensor Zero Coverage Sensor
+[2026-12-06T19:26:42.664Z] 19:26:42.407 INFO  Sensor Zero Coverage Sensor (done) | time=5ms
+[2026-12-06T19:26:42.664Z] 19:26:42.407 INFO  ------------- Gather SCA dependencies on project
+[2026-12-06T19:26:42.664Z] 19:26:42.414 INFO  Dependency analysis skipped
+[2026-12-06T19:26:42.664Z] 19:26:42.427 INFO  CPD Executor Calculating CPD for 7 files
+[2026-12-06T19:26:42.664Z] 19:26:42.448 INFO  CPD Executor CPD calculation finished (done) | time=20ms
+[2026-12-06T19:26:42.664Z] 19:26:42.451 INFO  SCM revision ID 'bebc9a6e07525466fc0423645092218df2cb78de'
+[2026-12-06T19:26:42.664Z] 19:26:42.517 INFO  Analysis report generated in 64ms, dir size=709.3 kB
+[2026-12-06T19:26:42.664Z] 19:26:42.553 INFO  Analysis report compressed in 35ms, zip size=335.1 kB
+[2026-12-06T19:26:42.664Z] 19:26:42.590 INFO  Analysis report uploaded in 37ms
+[2026-12-06T19:26:42.664Z] 19:26:42.591 INFO  ------------- Check Quality Gate status
+[2026-12-06T19:26:42.664Z] 19:26:42.591 INFO  Waiting for the analysis report to be processed (max 300s)
+[2026-12-06T19:26:47.861Z] 19:26:47.634 INFO  QUALITY GATE STATUS: PASSED - View details on http://sonarqube:9000/dashboard?id=plataforma-guia
+[2026-12-06T19:26:47.861Z] 19:26:47.721 INFO  Analysis total time: 22.654 s
+[2026-12-06T19:26:47.861Z] 19:26:47.723 INFO  SonarScanner Engine completed successfully
+[2026-12-06T19:26:47.861Z] 19:26:47.741 INFO  EXECUTION SUCCESS
+[2026-12-06T19:26:47.861Z] 19:26:47.743 INFO  Total time: 27.105s
+[Pipeline] }
+[Pipeline] // withCredentials
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Dependencias (Snyk))
+[Pipeline] withCredentials
+[2026-12-06T19:26:48.918Z] Masking supported pattern matches of $SNYK_TOKEN
+[Pipeline] {
+[Pipeline] sh
+[2026-12-06T19:26:49.208Z] + [ -z  ]
+[2026-12-06T19:26:49.208Z] + echo Credencial snyk-token vacía: análisis Snyk omitido
+[2026-12-06T19:26:49.208Z] Credencial snyk-token vacía: análisis Snyk omitido
+[2026-12-06T19:26:49.208Z] + exit 0
+[Pipeline] }
+[Pipeline] // withCredentials
+Post stage
+[Pipeline] archiveArtifacts
+[2026-12-06T19:26:49.271Z] Archiving artifacts
+[2026-12-06T19:26:49.366Z] ‘plataforma-guia-implementacion/snyk-dependencias.json’ doesn’t match anything: ‘plataforma-guia-implementacion’ exists but not ‘plataforma-guia-implementacion/snyk-dependencias.json’
+[2026-12-06T19:26:49.366Z] No artifacts found that match the file pattern "plataforma-guia-implementacion/snyk-dependencias.json". Configuration error?
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Construir imagen Docker)
+[Pipeline] sh
+[2026-12-06T19:26:49.728Z] + docker build --target runtime --build-arg APP_VERSION=bebc9a6e0752-b8 --build-arg VCS_REF=bebc9a6e07525466fc0423645092218df2cb78de -t localhost:5000/plataforma-guia:bebc9a6e0752-b8 plataforma-guia-implementacion
+[2026-12-06T19:26:49.979Z] #0 building with "default" instance using docker driver
+[2026-12-06T19:26:49.979Z] 
+[2026-12-06T19:26:49.979Z] #1 [internal] load build definition from Dockerfile
+[2026-12-06T19:26:49.979Z] #1 transferring dockerfile: 2.63kB done
+[2026-12-06T19:26:49.979Z] #1 DONE 0.0s
+[2026-12-06T19:26:49.979Z] 
+[2026-12-06T19:26:49.979Z] #2 resolve image config for docker-image://docker.io/docker/dockerfile:1
+[2026-12-06T19:26:50.230Z] #2 DONE 0.4s
+[2026-12-06T19:26:50.481Z] 
+[2026-12-06T19:26:50.481Z] #3 docker-image://docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
+[2026-12-06T19:26:50.481Z] #3 resolve docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183 0.0s done
+[2026-12-06T19:26:50.481Z] #3 CACHED
+[2026-12-06T19:26:50.481Z] 
+[2026-12-06T19:26:50.481Z] #4 [internal] load metadata for docker.io/library/node:24-alpine
+[2026-12-06T19:26:51.032Z] #4 DONE 0.4s
+[2026-12-06T19:26:51.033Z] 
+[2026-12-06T19:26:51.033Z] #5 [internal] load .dockerignore
+[2026-12-06T19:26:51.033Z] #5 transferring context: 286B 0.0s done
+[2026-12-06T19:26:51.033Z] #5 DONE 0.0s
+[2026-12-06T19:26:51.033Z] 
+[2026-12-06T19:26:51.033Z] #6 [internal] load build context
+[2026-12-06T19:26:51.033Z] #6 transferring context: 573B done
+[2026-12-06T19:26:51.033Z] #6 DONE 0.0s
+[2026-12-06T19:26:51.033Z] 
+[2026-12-06T19:26:51.033Z] #7 [runtime 1/8] FROM docker.io/library/node:24-alpine@sha256:c20202e30389495313c0525dea9595a486ff2b09dda6bdf40bf95706e2498a54
+[2026-12-06T19:26:51.033Z] #7 resolve docker.io/library/node:24-alpine@sha256:c20202e30389495313c0525dea9595a486ff2b09dda6bdf40bf95706e2498a54 0.0s done
+[2026-12-06T19:26:51.033Z] #7 CACHED
+[2026-12-06T19:26:51.033Z] 
+[2026-12-06T19:26:51.033Z] #8 [runtime 2/8] RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack            /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack            /opt/yarn-* /usr/local/bin/yarn /usr/local/bin/yarnpkg  && mkdir -p /data && chown node:node /data
+[2026-12-06T19:26:51.283Z] #8 DONE 0.4s
+[2026-12-06T19:26:51.534Z] 
+[2026-12-06T19:26:51.534Z] #9 [runtime 3/8] WORKDIR /app
+[2026-12-06T19:26:51.534Z] #9 DONE 0.0s
+[2026-12-06T19:26:51.534Z] 
+[2026-12-06T19:26:51.534Z] #10 [runtime 4/8] COPY index.html ./
+[2026-12-06T19:26:51.534Z] #10 DONE 0.0s
+[2026-12-06T19:26:51.534Z] 
+[2026-12-06T19:26:51.534Z] #11 [runtime 5/8] COPY css/ ./css/
+[2026-12-06T19:26:51.534Z] #11 DONE 0.0s
+[2026-12-06T19:26:51.534Z] 
+[2026-12-06T19:26:51.534Z] #12 [runtime 6/8] COPY js/ ./js/
+[2026-12-06T19:26:51.534Z] #12 DONE 0.0s
+[2026-12-06T19:26:51.534Z] 
+[2026-12-06T19:26:51.534Z] #13 [runtime 7/8] COPY vendor/ ./vendor/
+[2026-12-06T19:26:51.534Z] #13 DONE 0.0s
+[2026-12-06T19:26:51.534Z] 
+[2026-12-06T19:26:51.534Z] #14 [runtime 8/8] COPY server/ ./server/
+[2026-12-06T19:26:51.534Z] #14 DONE 0.0s
+[2026-12-06T19:26:51.785Z] 
+[2026-12-06T19:26:51.785Z] #15 exporting to image
+[2026-12-06T19:26:51.785Z] #15 exporting layers
+[2026-12-06T19:26:51.785Z] #15 exporting layers 0.3s done
+[2026-12-06T19:26:52.036Z] #15 exporting manifest sha256:a9741cf48b390077595e5efcac32a7ec37107c54b50ea2f45c900b0dffcd3c10 0.0s done
+[2026-12-06T19:26:52.036Z] #15 exporting config sha256:82eeb3c1d58d48d56a18c58383993be1b9a4bafc1aae1bb9f844fb4b372cfdb9 0.0s done
+[2026-12-06T19:26:52.036Z] #15 exporting attestation manifest sha256:efd4a0c32074896828de8e479d7de4999b2a74d2a64573790dd15796363f1eda 0.0s done
+[2026-12-06T19:26:52.036Z] #15 exporting manifest list sha256:0957652a51d05a9ee0f92f64b1a9a76cc7d17d414806ac08f5e88b2aed3cfa7a 0.0s done
+[2026-12-06T19:26:52.036Z] #15 naming to localhost:5000/plataforma-guia:bebc9a6e0752-b8 done
+[2026-12-06T19:26:52.036Z] #15 unpacking to localhost:5000/plataforma-guia:bebc9a6e0752-b8 0.1s done
+[2026-12-06T19:26:52.287Z] #15 DONE 0.5s
+[2026-12-06T19:26:52.287Z] + docker image inspect localhost:5000/plataforma-guia:bebc9a6e0752-b8 --format Imagen {{index .RepoTags 0}} · {{.Size}} bytes · usuario {{.Config.User}} · revisión {{index .Config.Labels "org.opencontainers.image.revision"}}
+[2026-12-06T19:26:52.287Z] Imagen localhost:5000/plataforma-guia:bebc9a6e0752-b8 · 63197605 bytes · usuario node · revisión bebc9a6e07525466fc0423645092218df2cb78de
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Prueba de humo del contenedor)
+[Pipeline] sh
+[2026-12-06T19:26:52.644Z] + SMOKE=smoke-jenkins-plataforma-guia-cd-8
+[2026-12-06T19:26:52.644Z] + set +x
+[2026-12-06T19:26:52.644Z] + docker run -d --name smoke-jenkins-plataforma-guia-cd-8 (DATA_KEY y ADMIN_PASS efímeras, ocultas) localhost:5000/plataforma-guia:bebc9a6e0752-b8
+[2026-12-06T19:26:52.644Z] 726c597ca38af26b280b76bf2e035ef502675352b02d1e84e908d19bc222831a
+[2026-12-06T19:26:52.895Z] + seq 1 30
+[2026-12-06T19:26:52.895Z] + docker exec smoke-jenkins-plataforma-guia-cd-8 wget -qO- http://127.0.0.1:8080/api/health
+[2026-12-06T19:26:52.895Z] + sleep 1
+[2026-12-06T19:26:54.240Z] + docker exec smoke-jenkins-plataforma-guia-cd-8 wget -qO- http://127.0.0.1:8080/api/health
+[2026-12-06T19:26:54.240Z] {"ok":true,"auth":true,"encrypted":true}+ echo
+[2026-12-06T19:26:54.240Z] 
+[2026-12-06T19:26:54.240Z] + break
+[2026-12-06T19:26:54.240Z] + docker exec smoke-jenkins-plataforma-guia-cd-8 wget -qO- http://127.0.0.1:8080/api/health
+[2026-12-06T19:26:54.240Z] + grep -q "ok":true
+[2026-12-06T19:26:54.240Z] + docker exec smoke-jenkins-plataforma-guia-cd-8 id -u
+[2026-12-06T19:26:54.240Z] + test 1000 != 0
+[2026-12-06T19:26:54.240Z] + echo Prueba de humo OK: /api/health responde y el proceso no corre como root
+[2026-12-06T19:26:54.240Z] Prueba de humo OK: /api/health responde y el proceso no corre como root
+Post stage
+[Pipeline] sh
+[2026-12-06T19:26:54.519Z] + docker rm -f smoke-jenkins-plataforma-guia-cd-8
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Escaneo de seguridad (Trivy))
+[Pipeline] sh
+[2026-12-06T19:26:55.128Z] + TRIVY=docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache aquasec/trivy:0.76.2
+[2026-12-06T19:26:55.128Z] + docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache aquasec/trivy:0.76.2 image --quiet --severity HIGH,CRITICAL --format table localhost:5000/plataforma-guia:bebc9a6e0752-b8
+[2026-12-06T19:26:57.612Z] + docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache aquasec/trivy:0.76.2 image --quiet --format cyclonedx localhost:5000/plataforma-guia:bebc9a6e0752-b8
+[2026-12-06T19:27:00.096Z] + cat trivy-imagen.txt
+[2026-12-06T19:27:00.096Z] 
+[2026-12-06T19:27:00.096Z] Report Summary
+[2026-12-06T19:27:00.096Z] 
+[2026-12-06T19:27:00.096Z] ┌────────────────────────────────────────────────────────────────┬────────┬─────────────────┬─────────┐
+[2026-12-06T19:27:00.096Z] │                             Target                             │  Type  │ Vulnerabilities │ Secrets │
+[2026-12-06T19:27:00.096Z] ├────────────────────────────────────────────────────────────────┼────────┼─────────────────┼─────────┤
+[2026-12-06T19:27:00.096Z] │ localhost:5000/plataforma-guia:bebc9a6e0752-b8 (alpine 3.25.0) │ alpine │        0        │    -    │
+[2026-12-06T19:27:00.096Z] └────────────────────────────────────────────────────────────────┴────────┴─────────────────┴─────────┘
+[2026-12-06T19:27:00.096Z] Legend:
+[2026-12-06T19:27:00.096Z] - '-': Not scanned
+[2026-12-06T19:27:00.096Z] - '0': Clean (no security findings detected)
+[2026-12-06T19:27:00.096Z] 
+[2026-12-06T19:27:00.096Z] + docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache aquasec/trivy:0.76.2 image --quiet --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 localhost:5000/plataforma-guia:bebc9a6e0752-b8
+[2026-12-06T19:27:00.346Z] 
+[2026-12-06T19:27:00.347Z] Report Summary
+[2026-12-06T19:27:00.347Z] 
+[2026-12-06T19:27:00.347Z] ┌────────────────────────────────────────────────────────────────┬────────┬─────────────────┬─────────┐
+[2026-12-06T19:27:00.347Z] │                             Target                             │  Type  │ Vulnerabilities │ Secrets │
+[2026-12-06T19:27:00.347Z] ├────────────────────────────────────────────────────────────────┼────────┼─────────────────┼─────────┤
+[2026-12-06T19:27:00.347Z] │ localhost:5000/plataforma-guia:bebc9a6e0752-b8 (alpine 3.25.0) │ alpine │        0        │    -    │
+[2026-12-06T19:27:00.347Z] └────────────────────────────────────────────────────────────────┴────────┴─────────────────┴─────────┘
+[2026-12-06T19:27:00.347Z] Legend:
+[2026-12-06T19:27:00.347Z] - '-': Not scanned
+[2026-12-06T19:27:00.347Z] - '0': Clean (no security findings detected)
+[2026-12-06T19:27:00.347Z] 
+Post stage
+[Pipeline] archiveArtifacts
+[2026-12-06T19:27:00.623Z] Archiving artifacts
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Publicar imagen en el registro)
+[Pipeline] script
+[Pipeline] {
+[Pipeline] echo
+[2026-12-06T19:27:00.750Z] Registro sin autenticación: localhost:5000
+[Pipeline] }
+[Pipeline] // script
+[Pipeline] sh
+[2026-12-06T19:27:01.041Z] + docker push localhost:5000/plataforma-guia:bebc9a6e0752-b8
+[2026-12-06T19:27:01.041Z] The push refers to repository [localhost:5000/plataforma-guia]
+[2026-12-06T19:27:01.041Z] 8428c5add374: Waiting
+[2026-12-06T19:27:01.041Z] 44136fa355b3: Waiting
+[2026-12-06T19:27:01.041Z] 7c28ba7ea0ce: Waiting
+[2026-12-06T19:27:01.041Z] 916b0eb93fde: Waiting
+[2026-12-06T19:27:01.041Z] 8428c5add374: Waiting
+[2026-12-06T19:27:01.041Z] 44136fa355b3: Waiting
+[2026-12-06T19:27:01.041Z] 7c28ba7ea0ce: Waiting
+[2026-12-06T19:27:01.041Z] 916b0eb93fde: Waiting
+[2026-12-06T19:27:01.292Z] 8428c5add374: Waiting
+[2026-12-06T19:27:01.292Z] 44136fa355b3: Waiting
+[2026-12-06T19:27:01.292Z] 7c28ba7ea0ce: Waiting
+[2026-12-06T19:27:01.292Z] 916b0eb93fde: Waiting
+[2026-12-06T19:27:01.292Z] 916b0eb93fde: Waiting
+[2026-12-06T19:27:01.292Z] 8428c5add374: Waiting
+[2026-12-06T19:27:01.292Z] 44136fa355b3: Waiting
+[2026-12-06T19:27:01.292Z] 7c28ba7ea0ce: Waiting
+[2026-12-06T19:27:01.543Z] 8428c5add374: Waiting
+[2026-12-06T19:27:01.543Z] 44136fa355b3: Waiting
+[2026-12-06T19:27:01.543Z] 7c28ba7ea0ce: Waiting
+[2026-12-06T19:27:01.543Z] 916b0eb93fde: Waiting
+[2026-12-06T19:27:01.543Z] 7c28ba7ea0ce: Waiting
+[2026-12-06T19:27:01.543Z] 916b0eb93fde: Waiting
+[2026-12-06T19:27:01.543Z] 8428c5add374: Waiting
+[2026-12-06T19:27:01.543Z] 44136fa355b3: Waiting
+[2026-12-06T19:27:01.543Z] 44136fa355b3: Already exists
+[2026-12-06T19:27:01.543Z] 7c28ba7ea0ce: Layer already exists
+[2026-12-06T19:27:01.543Z] 62fb3b81b036: Layer already exists
+[2026-12-06T19:27:01.543Z] d0119f1604ea: Pushed
+[2026-12-06T19:27:01.543Z] 65a030f4d13c: Pushed
+[2026-12-06T19:27:01.543Z] 55d0edf2329f: Pushed
+[2026-12-06T19:27:01.543Z] 599d8bb1869f: Pushed
+[2026-12-06T19:27:01.543Z] 8428c5add374: Pushed
+[2026-12-06T19:27:01.543Z] 916b0eb93fde: Layer already exists
+[2026-12-06T19:27:01.543Z] 75e756a4d28f: Layer already exists
+[2026-12-06T19:27:01.543Z] 0a35f68c2c5d: Pushed
+[2026-12-06T19:27:01.793Z] be87f644652c: Pushed
+[2026-12-06T19:27:01.793Z] 0633e6abd523: Pushed
+[2026-12-06T19:27:01.793Z] bebc9a6e0752-b8: digest: sha256:0957652a51d05a9ee0f92f64b1a9a76cc7d17d414806ac08f5e88b2aed3cfa7a size: 856
+[2026-12-06T19:27:01.793Z] + [ false = true ]
+[2026-12-06T19:27:01.793Z] + docker image inspect localhost:5000/plataforma-guia:bebc9a6e0752-b8 --format {{index .RepoDigests 0}}
+[2026-12-06T19:27:01.793Z] + DIGEST=localhost:5000/plataforma-guia@sha256:0957652a51d05a9ee0f92f64b1a9a76cc7d17d414806ac08f5e88b2aed3cfa7a
+[2026-12-06T19:27:01.793Z] + echo Publicada: localhost:5000/plataforma-guia:bebc9a6e0752-b8
+[2026-12-06T19:27:01.793Z] Publicada: localhost:5000/plataforma-guia:bebc9a6e0752-b8
+[2026-12-06T19:27:01.794Z] + echo Digest inmutable: localhost:5000/plataforma-guia@sha256:0957652a51d05a9ee0f92f64b1a9a76cc7d17d414806ac08f5e88b2aed3cfa7a
+[2026-12-06T19:27:01.794Z] Digest inmutable: localhost:5000/plataforma-guia@sha256:0957652a51d05a9ee0f92f64b1a9a76cc7d17d414806ac08f5e88b2aed3cfa7a
+[2026-12-06T19:27:01.794Z] + printf imagen=%s\ndigest=%s\ncommit=%s\nbuild=%s\n localhost:5000/plataforma-guia:bebc9a6e0752-b8 localhost:5000/plataforma-guia@sha256:0957652a51d05a9ee0f92f64b1a9a76cc7d17d414806ac08f5e88b2aed3cfa7a bebc9a6e07525466fc0423645092218df2cb78de 8
+[Pipeline] archiveArtifacts
+[2026-12-06T19:27:01.813Z] Archiving artifacts
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Desplegar (Kubernetes))
+[Pipeline] withCredentials
+[2026-12-06T19:27:01.917Z] Masking supported pattern matches of $KUBECONFIG
+[Pipeline] {
+[Pipeline] script
+[Pipeline] {
+[Pipeline] }
+[Pipeline] // script
+[Pipeline] sh
+[2026-12-06T19:27:02.271Z] + mkdir -p .deploy
+[2026-12-06T19:27:02.271Z] + cat
+[2026-12-06T19:27:02.271Z] + kubectl apply -k .deploy
+[2026-12-06T19:27:02.522Z] namespace/seguimiento unchanged
+[2026-12-06T19:27:02.522Z] configmap/plataforma-guia-config unchanged
+[2026-12-06T19:27:02.522Z] service/plataforma-guia unchanged
+[2026-12-06T19:27:02.773Z] persistentvolumeclaim/plataforma-guia-data unchanged
+[2026-12-06T19:27:02.773Z] deployment.apps/plataforma-guia configured
+[2026-12-06T19:27:02.773Z] networkpolicy.networking.k8s.io/plataforma-guia-allow-http unchanged
+[2026-12-06T19:27:02.773Z] + kubectl -n seguimiento annotate deploy/plataforma-guia kubernetes.io/change-cause=bebc9a6e0752-b8 --overwrite
+[2026-12-06T19:27:02.773Z] deployment.apps/plataforma-guia annotated
+[2026-12-06T19:27:02.773Z] + kubectl -n seguimiento rollout status deploy/plataforma-guia --timeout=180s
+[2026-12-06T19:27:02.773Z] Waiting for deployment "plataforma-guia" rollout to finish: 0 out of 1 new replicas have been updated...
+[2026-12-06T19:27:34.704Z] Waiting for deployment "plataforma-guia" rollout to finish: 0 out of 1 new replicas have been updated...
+[2026-12-06T19:27:34.704Z] Waiting for deployment "plataforma-guia" rollout to finish: 0 out of 1 new replicas have been updated...
+[2026-12-06T19:27:34.704Z] Waiting for deployment "plataforma-guia" rollout to finish: 0 of 1 updated replicas are available...
+[2026-12-06T19:27:39.897Z] deployment "plataforma-guia" successfully rolled out
+[2026-12-06T19:27:39.897Z] + SVC=/api/v1/namespaces/seguimiento/services/plataforma-guia:http/proxy
+[2026-12-06T19:27:39.897Z] + kubectl get --raw /api/v1/namespaces/seguimiento/services/plataforma-guia:http/proxy/api/health
+[2026-12-06T19:27:39.897Z] {"ok":true,"auth":true,"encrypted":true}+ echo
+[2026-12-06T19:27:39.897Z] 
+[2026-12-06T19:27:39.897Z] + kubectl get --raw /api/v1/namespaces/seguimiento/services/plataforma-guia:http/proxy/metrics
+[2026-12-06T19:27:39.897Z] + grep ^plataforma_build_info{version="bebc9a6e0752-b8"} 1
+[2026-12-06T19:27:39.897Z] plataforma_build_info{version="bebc9a6e0752-b8"} 1
+[2026-12-06T19:27:39.897Z] + kubectl -n seguimiento rollout history deploy/plataforma-guia
+[2026-12-06T19:27:39.897Z] + tail -5
+[2026-12-06T19:27:39.897Z] REVISION  CHANGE-CAUSE
+[2026-12-06T19:27:39.897Z] 1         91f751b40bd8-b6
+[2026-12-06T19:27:39.897Z] 2         cc3fbe9df1a4-b7
+[2026-12-06T19:27:39.897Z] 3         bebc9a6e0752-b8
+[2026-12-06T19:27:39.897Z] 
+[Pipeline] }
+[Pipeline] // withCredentials
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Declarative: Post Actions)
+[Pipeline] sh
+[2026-12-06T19:27:40.301Z] + [ -n localhost:5000 ]
+[2026-12-06T19:27:40.301Z] + docker logout localhost:5000
+[Pipeline] echo
+[2026-12-06T19:27:40.329Z] CD completado: localhost:5000/plataforma-guia:bebc9a6e0752-b8 validada, analizada, construida, escaneada, publicada y desplegada en Kubernetes.
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] }
+[Pipeline] // timeout
+[Pipeline] }
+[Pipeline] // timestamps
+[Pipeline] }
+[Pipeline] // withEnv
+[Pipeline] }
+[Pipeline] // withEnv
+[Pipeline] }
+[Pipeline] // node
+[Pipeline] End of Pipeline
+Finished: SUCCESS

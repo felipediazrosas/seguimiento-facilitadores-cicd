@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mapa DevOps y MLOps</title>
+<style>
+  :root{
+    --ink:#1d2330; --muted:#5b6474; --line:#9aa3b2; --paper:#fbfaf7;
+    --dev:#0f6e7a; --dev-bg:#e3f2f3; --dev-b:#9fcfd4;
+    --ml:#7a3ea8; --ml-bg:#f2eaf8; --ml-b:#cfb3e6;
+    --sh:#8a5a12; --sh-bg:#fbf1df; --sh-b:#e8c98d;
+    --risk:#a8322d; --risk-bg:#fbe9e7; --risk-b:#eab0aa;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif}
+  #mapa{width:1800px;padding:40px 48px 30px;background:var(--paper)}
+  header{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid var(--ink);padding-bottom:14px;margin-bottom:22px}
+  h1{font-size:38px;margin:0;letter-spacing:-.5px}
+  h1 span{color:var(--ml)}
+  .sub{font-size:16px;color:var(--muted);margin-top:6px}
+  .meta{font-size:13px;color:var(--muted);text-align:right;line-height:1.5}
+  .link{display:inline-block;font-size:13px;font-style:italic;color:var(--muted);background:var(--paper);padding:1px 8px;border:1px dashed var(--line);border-radius:12px;white-space:nowrap}
+  .node{border-radius:12px;padding:12px 16px;border:2px solid}
+  .node h3{margin:0 0 4px;font-size:19px}
+  .node p{margin:0;font-size:14px;line-height:1.38}
+  .dev{background:var(--dev-bg);border-color:var(--dev-b)} .dev h3{color:var(--dev)}
+  .ml{background:var(--ml-bg);border-color:var(--ml-b)} .ml h3{color:var(--ml)}
+  .sh{background:var(--sh-bg);border-color:var(--sh-b)} .sh h3{color:var(--sh)}
+  .risk{background:var(--risk-bg);border-color:var(--risk-b)} .risk h3{color:var(--risk)}
+
+  /* Nivel 1: raíz y ramas */
+  .top{display:grid;grid-template-columns:340px 1fr 500px 1fr 340px;align-items:center}
+  .root{background:var(--ink);color:#fff;border-color:var(--ink);text-align:center;padding:16px}
+  .root h3{color:#fff;font-size:22px}
+  .root p{color:#d7dbe3}
+  .conn{position:relative;height:40px;display:flex;align-items:center;justify-content:center}
+  .conn::before{content:"";position:absolute;left:8px;right:8px;top:50%;height:2px;background:var(--line)}
+  .conn::after{content:"";position:absolute;top:calc(50% - 6px);border:6px solid transparent}
+  .conn.r::after{right:2px;border-left:10px solid var(--line);border-right:0}
+  .conn.l::after{left:2px;border-right:10px solid var(--line);border-left:0}
+  .conn .link{position:relative;z-index:1}
+  .big h3{font-size:26px}
+
+  .extiende{text-align:center;margin:10px 0 6px}
+  .extiende .link{font-size:14px;border-color:var(--ml-b);color:var(--ml)}
+
+  /* Principios compartidos */
+  .shared{display:grid;grid-template-columns:230px repeat(5,1fr);gap:10px;align-items:stretch;margin:6px 0 20px}
+  .shared .lbl{display:flex;flex-direction:column;justify-content:center}
+  .shared .lbl b{font-size:17px;color:var(--sh)}
+  .shared .lbl small{font-size:12.5px;color:var(--muted);line-height:1.35;margin-top:4px}
+  .pill{background:var(--sh-bg);border:2px solid var(--sh-b);border-radius:10px;padding:9px 11px;font-size:14px;line-height:1.3}
+  .pill b{display:block;color:var(--sh);font-size:15px;margin-bottom:2px}
+
+  /* Tabla conceptual de adaptación */
+  .grid{display:grid;grid-template-columns:200px 1fr 120px 1fr;gap:9px 0;align-items:stretch}
+  .colh{font-size:13px;text-transform:uppercase;letter-spacing:1.2px;font-weight:700;padding:0 4px 4px}
+  .colh.d{color:var(--dev)} .colh.m{color:var(--ml)}
+  .dim{font-weight:700;font-size:15.5px;display:flex;align-items:center;padding-right:10px;border-left:5px solid var(--ink);padding-left:10px}
+  .cell{border-radius:10px;padding:9px 13px;font-size:14px;line-height:1.38;border:1.5px solid}
+  .cell.d{background:var(--dev-bg);border-color:var(--dev-b)}
+  .cell.m{background:var(--ml-bg);border-color:var(--ml-b)}
+  .cell b{font-weight:700}
+  .arrow{display:flex;align-items:center;justify-content:center;position:relative}
+  .arrow::before{content:"";position:absolute;left:6px;right:14px;top:50%;height:2px;background:var(--line)}
+  .arrow::after{content:"";position:absolute;right:6px;top:calc(50% - 6px);border:6px solid transparent;border-left:9px solid var(--line);border-right:0}
+  .arrow .link{position:relative;z-index:1;font-size:12px}
+  code{font-family:Consolas,monospace;font-size:12.5px;background:rgba(0,0,0,.06);padding:0 4px;border-radius:4px}
+
+  /* Retos + ciclo */
+  .bottom{display:grid;grid-template-columns:1.05fr 1fr;gap:26px;margin-top:22px}
+  .retos{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+  .retos .node{padding:9px 12px}
+  .retos .node h3{font-size:16px}
+  .retos .node p{font-size:13.2px}
+  .sect{font-size:13px;text-transform:uppercase;letter-spacing:1.2px;font-weight:700;margin:0 0 8px;color:var(--risk)}
+  .sect.c{color:var(--ml)}
+  .ciclo{position:relative;height:300px}
+  .ciclo svg{position:absolute;inset:0}
+  .st{position:absolute;width:150px;text-align:center;background:var(--ml-bg);border:2px solid var(--ml-b);border-radius:10px;padding:7px 8px;font-size:13.2px;line-height:1.3}
+  .st b{display:block;color:var(--ml);font-size:14.5px}
+  .st.hl{background:#fff;border-color:var(--ml)}
+  .caso{margin-top:20px;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .caso .node p{font-size:14px}
+  footer{margin-top:18px;padding-top:10px;border-top:1px solid var(--line);font-size:12px;color:var(--muted);line-height:1.5}
+</style>
+</head>
+<body>
+<div id="mapa">
+  <header>
+    <div>
+      <h1>De DevOps a <span>MLOps</span> · mapa conceptual</h1>
+      <div class="sub">Caso: plataforma «Guía de estandarización y seguimiento de facilitadores», si incorporara un modelo que predice el riesgo de incumplimiento</div>
+    </div>
+    <div class="meta">Unidad 3 · Actividad 2 · Diplomado en Fundamentos DevOps<br>Universidad de La Sabana · Luis Felipe Diaz Rosas · diciembre de 2026</div>
+  </header>
+
+  <!-- Raíz -->
+  <div class="top">
+    <div class="node dev big"><h3>DevOps</h3><p>Cultura, automatización, medición y colaboración para entregar <b>software</b> rápido y confiable. Artefacto: <b>código → imagen</b>.</p></div>
+    <div class="conn l"><span class="link">se practica con</span></div>
+    <div class="node root"><h3>Entrega continua de valor confiable</h3><p>Llevar cambios a producción de forma frecuente, segura y medible</p></div>
+    <div class="conn r"><span class="link">se extiende a ML con</span></div>
+    <div class="node ml big"><h3>MLOps</h3><p>DevOps + ingeniería de datos + ML, de punta a punta. Artefacto: <b>código + datos + modelo</b>.</p></div>
+  </div>
+  <div class="extiende"><span class="link">MLOps <b>hereda</b> los principios de DevOps y <b>agrega</b> los datos y el modelo como artefactos versionables</span></div>
+
+  <!-- Principios compartidos -->
+  <div class="shared">
+    <div class="lbl"><b>Principios compartidos</b><small>«class SRE implements interface DevOps» (Murphy et al., 2018): las mismas ideas sostienen DevOps, SRE y MLOps</small></div>
+    <div class="pill"><b>Cambios pequeños</b>y frecuentes, con rollback (revisiones del Deployment)</div>
+    <div class="pill"><b>Medición</b>como base de las decisiones (TTD, TTR, <i>lead time</i>)</div>
+    <div class="pill"><b>Automatización</b>de las pruebas, el despliegue y los gates de seguridad</div>
+    <div class="pill"><b>Postmortem sin culpa</b>buscar qué permitió el fallo, no quién</div>
+    <div class="pill"><b>Plataforma común</b>un «Golden Path» que evita la fragmentación (Spotify)</div>
+  </div>
+
+  <!-- Adaptación del pipeline -->
+  <div class="grid">
+    <div></div><div class="colh d">DevOps · lo implementado en la Actividad 1</div><div></div><div class="colh m">MLOps · cómo se adapta</div>
+
+    <div class="dim">Qué se versiona</div>
+    <div class="cell d">Código, <code>Jenkinsfile</code>, manifiestos y dashboard. El mismo commit produce la misma imagen <code>sha-bN</code></div>
+    <div class="arrow"><span class="link">se amplía a</span></div>
+    <div class="cell m">Además, los <b>datos</b> de entrenamiento (DVC) y el <b>modelo</b> con sus métricas y su linaje. El mismo código con otros datos produce otro modelo</div>
+
+    <div class="dim">Integración continua</div>
+    <div class="cell d">GitHub Actions: lint, 51 pruebas, cobertura ≥ 70 %, Trivy, Snyk</div>
+    <div class="arrow"><span class="link">añade</span></div>
+    <div class="cell m"><b>Validación de datos</b> (esquema, nulos, sesgo) y <b>entrenamiento reproducible</b>; pruebas del modelo contra una línea base</div>
+
+    <div class="dim">Gate de calidad</div>
+    <div class="cell d">Quality Gate de SonarQube; HIGH/CRITICAL bloquean la publicación</div>
+    <div class="arrow"><span class="link">equivale a</span></div>
+    <div class="cell m">Gate de <b>métricas del modelo</b> (precisión, <i>recall</i>, equidad entre grupos) antes de promoverlo en el registro (MLflow)</div>
+
+    <div class="dim">Entrega y despliegue</div>
+    <div class="cell d">Jenkins → registro de imágenes → Kubernetes; <code>rollout undo</code> si falla</div>
+    <div class="arrow"><span class="link">evoluciona a</span></div>
+    <div class="cell m"><b>Registro de modelos</b> y despliegue gradual (<i>shadow</i>, <i>canary</i>); pipelines de entrenamiento y servicio en el mismo clúster (Kubeflow)</div>
+
+    <div class="dim">Monitoreo</div>
+    <div class="cell d">Prometheus + Grafana: CPU, memoria, pods y RED; 7 alertas</div>
+    <div class="arrow"><span class="link">vigila además</span></div>
+    <div class="cell m"><b><i>Drift</i></b> de los datos de entrada, precisión observada y sesgo; una alerta dispara el <b>reentrenamiento (CT)</b></div>
+  </div>
+
+  <!-- Retos + ciclo -->
+  <div class="bottom">
+    <div>
+      <p class="sect">Nuevos retos que trae el modelo</p>
+      <div class="retos">
+        <div class="node risk"><h3>Fallos silenciosos</h3><p>El modelo empeora y sigue respondiendo HTTP 200: las alertas de infraestructura no lo ven</p></div>
+        <div class="node risk"><h3>Deuda técnica oculta</h3><p>El código del modelo es una fracción mínima; la deuda está en los datos y la configuración (Sculley et al., 2015)</p></div>
+        <div class="node risk"><h3>Reproducibilidad</h3><p>Reentrenar exige los mismos datos, semillas, versiones y parámetros</p></div>
+        <div class="node risk"><h3>Sesgo y explicabilidad</h3><p>Una predicción sobre una persona (facilitador) debe poder justificarse ante la coordinación</p></div>
+      </div>
+    </div>
+    <div>
+      <p class="sect c">Ciclo de vida MLOps (CI + CD + CT)</p>
+      <div class="ciclo">
+        <svg viewBox="0 0 820 300" preserveAspectRatio="none" aria-hidden="true">
+          <defs><marker id="m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#9b6fc2"/></marker></defs>
+          <g fill="none" stroke="#9b6fc2" stroke-width="2.2" marker-end="url(#m)">
+            <path d="M172 52 L 318 52"/>
+            <path d="M472 52 L 618 52"/>
+            <path d="M700 82 L 700 196"/>
+            <path d="M618 238 L 472 238"/>
+            <path d="M318 238 L 172 238"/>
+            <path d="M96 208 L 96 90" stroke-dasharray="7 5"/>
+          </g>
+        </svg>
+        <div class="st" style="left:20px;top:22px"><b>Datos</b>versionados (DVC) y validados</div>
+        <div class="st" style="left:320px;top:22px"><b>Entrenamiento</b>reproducible, experimentos en MLflow</div>
+        <div class="st" style="left:620px;top:22px"><b>Validación</b>gate de métricas y equidad</div>
+        <div class="st" style="left:620px;top:200px"><b>Registro</b>modelo + linaje (MLflow)</div>
+        <div class="st" style="left:320px;top:200px"><b>Despliegue</b>gradual en Kubernetes (Kubeflow)</div>
+        <div class="st hl" style="left:20px;top:200px"><b>Monitoreo</b>drift, precisión y sesgo (Prometheus/Grafana)</div>
+        <span class="link" style="position:absolute;left:108px;top:132px">el <i>drift</i> dispara el reentrenamiento</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="caso">
+    <div class="node sh"><h3>Lección del incidente (postmortem)</h3><p>Cambiar <code>DATA_KEY</code> invalidó los datos sin tocar el código, y el sistema quedó fuera de servicio. En MLOps, <b>cambiar los datos invalida el modelo</b> del mismo modo, pero sin caída visible. Por eso los datos se versionan y monitorean como el código.</p></div>
+    <div class="node sh"><h3>Lección de Spotify</h3><p>La autonomía sin una plataforma común creó «fragmentation among our toolsets and engineering practices». Golden Paths y CI/CD centralizado redujeron de 14 días a menos de 5 minutos la puesta en marcha de un servicio. <b>Primero un camino estándar, después los modelos.</b></p></div>
+  </div>
+
+  <footer>
+    Referencias: Murphy, N. R., Fong-Jones, L., Beyer, B. et al. (2018). <i>How SRE relates to DevOps</i>. Google / O'Reilly · Jernström, M., &amp; Palmer, J. (2020). <i>How we improved developer productivity for our DevOps teams</i>. Spotify Engineering · Kreuzberger, D., Kühl, N., &amp; Hirschl, S. (2023). MLOps: Overview, definition, and architecture. <i>IEEE Access, 11</i> · Sculley, D. et al. (2015). Hidden technical debt in machine learning systems. <i>NeurIPS 28</i> · Osipov, C. (2022). <i>MLOps engineering at scale</i>. Manning · Humble, J., &amp; Farley, D. (2010). <i>Continuous delivery</i>. Addison-Wesley.
+  </footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,14 @@
+# Namespace del stack de monitoreo (skill 12). Todos los pods cumplen el perfil
+# «restricted» de Pod Security Admission: usuarios no root, sin escalamiento de
+# privilegios, capacidades eliminadas y seccomp RuntimeDefault.
+# No se instala node-exporter a propósito: necesita hostNetwork/hostPID
+# (perfil «privileged»). CPU y memoria por contenedor salen de cAdvisor (kubelet).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: monitoreo
+  labels:
+    app.kubernetes.io/part-of: plataforma-guia
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/audit: restricted

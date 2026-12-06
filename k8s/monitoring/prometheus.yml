@@ -1,0 +1,63 @@
+# Configuración de Prometheus (se monta desde un ConfigMap generado por kustomize).
+# Tres fuentes de métricas:
+#   1. plataforma-guia      → /metrics de la aplicación (RED: tasa, errores, duración)
+#   2. kubernetes-cadvisor  → CPU y memoria por contenedor (cAdvisor del kubelet)
+#   3. kube-state-metrics   → estado de los pods y del Deployment (fase, reinicios, réplicas)
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    entorno: laboratorio
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: ['localhost:9090']
+
+  - job_name: kube-state-metrics
+    static_configs:
+      - targets: ['kube-state-metrics.monitoreo.svc:8080']
+
+  # cAdvisor leído directamente del kubelet (puerto 10250). El kubelet autoriza con
+  # el token de la cuenta de servicio (permiso nodes/metrics). Se evita el proxy del
+  # API server porque exige nodes/proxy, que permite escalar privilegios (KSV-0047).
+  # El certificado del kubelet es autofirmado en el laboratorio: se omite su
+  # verificación solo en este job (en producción: CA del kubelet o serverTLSBootstrap).
+  - job_name: kubernetes-cadvisor
+    scheme: https
+    metrics_path: /metrics/cadvisor
+    tls_config:
+      insecure_skip_verify: true
+    authorization:
+      credentials_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+    kubernetes_sd_configs:
+      - role: node
+    # Solo las series que usan el dashboard y las alertas (cAdvisor publica miles)
+    metric_relabel_configs:
+      - source_labels: [__name__]
+        regex: container_cpu_usage_seconds_total|container_memory_working_set_bytes|container_spec_memory_limit_bytes|container_spec_cpu_quota|container_spec_cpu_period|container_cpu_cfs_throttled_periods_total|container_cpu_cfs_periods_total|container_network_receive_bytes_total|container_network_transmit_bytes_total|machine_cpu_cores|machine_memory_bytes
+        action: keep
+
+  # Pods de la plataforma que declaran prometheus.io/scrape: "true"
+  - job_name: plataforma-guia
+    kubernetes_sd_configs:
+      - role: pod
+        namespaces:
+          names: [seguimiento]
+    relabel_configs:
+      - source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_scrape]
+        regex: "true"
+        action: keep
+      - source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_path]
+        regex: (.+)
+        target_label: __metrics_path__
+      - source_labels: [__meta_kubernetes_pod_ip, __meta_kubernetes_pod_annotation_prometheus_io_port]
+        regex: (.+);(\d+)
+        replacement: $1:$2
+        target_label: __address__
+      - source_labels: [__meta_kubernetes_namespace]
+        target_label: namespace
+      - source_labels: [__meta_kubernetes_pod_name]
+        target_label: pod
+      - source_labels: [__meta_kubernetes_pod_label_app]
+        target_label: app

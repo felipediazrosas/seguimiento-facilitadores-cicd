@@ -1,11 +1,13 @@
 # =============================================================================
-# Laboratorio local de CD: Jenkins + registro de imágenes (Docker Registry).
+# Laboratorio local de CI/CD: Jenkins + registro de imágenes + SonarQube.
 # Uso (desde esta carpeta):
-#   cp .env.example .env     # definir JENKINS_ADMIN_PASSWORD y REPO_URL
+#   cp .env.example .env     # completar las variables (ver .env.example)
 #   docker compose up -d --build
-#   Jenkins:  http://localhost:8081   (usuario admin)
-#   Registro: http://localhost:5000/v2/_catalog
-#   docker compose down      # -v para borrar también los datos de Jenkins
+#   ./sonarqube-init.sh      # primera vez: contraseña de admin y token de análisis
+#   Jenkins:   http://localhost:8081   (usuario admin)
+#   SonarQube: http://localhost:9000   (usuario admin)
+#   Registro:  http://localhost:5000/v2/_catalog
+#   docker compose down      # -v para borrar también los datos
 # =============================================================================
 services:
   jenkins:
@@ -16,9 +18,19 @@ services:
     environment:
       JENKINS_ADMIN_PASSWORD: ${JENKINS_ADMIN_PASSWORD:?Defina JENKINS_ADMIN_PASSWORD en jenkins/.env}
       REPO_URL: ${REPO_URL:?Defina REPO_URL en jenkins/.env}
+      REPO_BRANCH: ${REPO_BRANCH:-*/main} # rama que vigila el job (validar una rama antes del PR)
+      # Credenciales que JCasC registra en Jenkins (vacías = el stage correspondiente se omite)
+      SONAR_TOKEN: ${SONAR_TOKEN:-}
+      SNYK_TOKEN: ${SNYK_TOKEN:-}
     volumes:
       - jenkins-home:/var/jenkins_home
       - /var/run/docker.sock:/var/run/docker.sock
+      # kubeconfig de la cuenta de servicio «jenkins-deployer» (permisos solo sobre el
+      # namespace seguimiento). Lo genera k8s/preparar-cluster.sh; no se versiona.
+      - ./secrets:/run/secrets/jenkins:ro
+    extra_hosts:
+      # API de Kubernetes de Docker Desktop: el certificado se emite para este nombre
+      - "kubernetes.docker.internal:host-gateway"
     group_add:
       - "0" # acceso al socket de Docker (root:root 660) sin ejecutar Jenkins como root
     restart: unless-stopped
@@ -31,6 +43,26 @@ services:
       - registry-data:/var/lib/registry
     restart: unless-stopped
 
+  # Análisis estático (SAST + calidad + cobertura). El scanner corre en un contenedor
+  # que lanza el Jenkinsfile en esta misma red (http://sonarqube:9000).
+  sonarqube:
+    image: sonarqube:26.10.0.133078-community
+    ports:
+      - "127.0.0.1:9000:9000"
+    environment:
+      # Elasticsearch embebido sin mmap: evita exigir vm.max_map_count en Docker Desktop
+      SONAR_SEARCH_JAVAADDITIONALOPTS: "-Dnode.store.allow_mmap=false"
+      SONAR_ES_BOOTSTRAP_CHECKS_DISABLE: "true"
+      SONAR_TELEMETRY_ENABLE: "false"
+    volumes:
+      - sonarqube-data:/opt/sonarqube/data
+      - sonarqube-extensions:/opt/sonarqube/extensions
+      - sonarqube-logs:/opt/sonarqube/logs
+    restart: unless-stopped
+
 volumes:
   jenkins-home:
   registry-data:
+  sonarqube-data:
+  sonarqube-extensions:
+  sonarqube-logs:

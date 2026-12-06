@@ -1,0 +1,42 @@
+flowchart LR
+  dev["Desarrollador<br/>push / pull request"] --> gh[("GitHub<br/>repositorio público")]
+  gh -- "cada push y PR" --> CI
+  gh -- "pollSCM cada 5 min (main)" --> CD
+
+  subgraph CI["CI · GitHub Actions"]
+    direction TB
+    bt["build-test · Node 22 y 24<br/>sintaxis · ESLint · 51 pruebas<br/>cobertura ≥ 70 %"]
+    sec["security<br/>Trivy fs: secretos, CVE, IaC<br/>npm audit (gate high)"]
+    sk["snyk<br/>dependencias + imagen<br/>SARIF · monitor"]
+    dk["docker<br/>build · smoke test<br/>Trivy imagen · SBOM"]
+    sc["sonar<br/>SonarCloud (opcional)"]
+    bt --> sec --> sk --> dk --> sc
+  end
+
+  subgraph CD["CD · Jenkins 2.580 (JCasC)"]
+    direction TB
+    j1["1 Clonar · versión sha-bN"] --> j2["2 Validar · JUnit · lcov"]
+    j2 --> j3["3 SonarQube · Quality Gate"]
+    j3 --> j4["4 Snyk · dependencias"]
+    j4 --> j5["5 Construir imagen"]
+    j5 --> j6["6 Prueba de humo"]
+    j6 --> j7["7 Trivy imagen + SBOM"]
+    j7 --> j8["8 Publicar · digest"]
+    j8 --> j9["9 Desplegar K8s<br/>rollout + /metrics"]
+  end
+
+  CD -. "análisis" .-> sq[("SonarQube 26.10")]
+  CD -- "push" --> reg[("Registro de imágenes")]
+  CD -- "cuenta jenkins-deployer<br/>mínimo privilegio" --> K8S
+  reg -- "pull" --> K8S
+
+  subgraph K8S["Kubernetes v1.36 · PSA restricted"]
+    direction TB
+    app["seguimiento<br/>plataforma-guia<br/>/api/health · /metrics"]
+    prom["monitoreo<br/>Prometheus"]
+    ksm["kube-state-metrics"]
+    graf["Grafana<br/>dashboard + 7 alertas"]
+    prom -- "scrape" --> app
+    prom --> ksm
+    graf --> prom
+  end

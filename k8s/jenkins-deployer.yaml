@@ -1,0 +1,83 @@
+# =============================================================================
+# Identidad de Jenkins en el clúster: cuenta de servicio con MÍNIMO PRIVILEGIO.
+# Jenkins NO usa el kubeconfig de administrador. Solo puede actualizar el
+# Deployment y el ConfigMap de la plataforma en «seguimiento». Lee (sin
+# modificar) el namespace, el Service, la NetworkPolicy y el PVC, que crea el
+# administrador (separación de funciones). No puede leer Secrets, ejecutar
+# comandos en los pods ni tocar otros namespaces (monitoreo, kube-system).
+# Validado con el gate de Trivy del CI (KSV-0053/0056 corregidos, no ignorados).
+# El kubeconfig con el token se genera con k8s/preparar-cluster.sh (no se versiona).
+# =============================================================================
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: jenkins-deployer
+  namespace: seguimiento
+---
+# Token de larga duración para el kubeconfig del laboratorio (rotarlo borrando el Secret)
+apiVersion: v1
+kind: Secret
+metadata:
+  name: jenkins-deployer-token
+  namespace: seguimiento
+  annotations:
+    kubernetes.io/service-account.name: jenkins-deployer
+type: kubernetes.io/service-account-token
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: jenkins-deployer
+  namespace: seguimiento
+rules:
+  # Lo que el pipeline SÍ cambia: la versión desplegada y su configuración
+  - apiGroups: [apps]
+    resources: [deployments]
+    verbs: [get, list, watch, create, update, patch]
+  - apiGroups: [""]
+    resources: [configmaps]
+    verbs: [get, list, watch, create, update, patch]
+  # Solo lectura: rollout status / history / undo y estado de los pods
+  - apiGroups: [apps]
+    resources: [replicasets]
+    verbs: [get, list, watch]
+  - apiGroups: [""]
+    resources: [pods, services, persistentvolumeclaims]
+    verbs: [get, list, watch]
+  - apiGroups: [networking.k8s.io]
+    resources: [networkpolicies]
+    verbs: [get, list, watch]
+  # Verificación posterior al despliegue (/api/health y /metrics) a través del
+  # proxy del Service: lectura HTTP, sin ejecutar comandos dentro del pod (pods/exec)
+  - apiGroups: [""]
+    resources: [services/proxy]
+    resourceNames: [plataforma-guia, "plataforma-guia:http"]
+    verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: jenkins-deployer
+  namespace: seguimiento
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: Role, name: jenkins-deployer }
+subjects:
+  - { kind: ServiceAccount, name: jenkins-deployer, namespace: seguimiento }
+---
+# Solo LEER el namespace «seguimiento»: «kubectl apply» lo compara y, si no cambió, no lo modifica
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: jenkins-deployer-namespace
+rules:
+  - apiGroups: [""]
+    resources: [namespaces]
+    resourceNames: [seguimiento]
+    verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: jenkins-deployer-namespace
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: jenkins-deployer-namespace }
+subjects:
+  - { kind: ServiceAccount, name: jenkins-deployer, namespace: seguimiento }

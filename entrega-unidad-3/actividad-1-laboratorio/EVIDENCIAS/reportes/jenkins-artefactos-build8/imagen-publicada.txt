@@ -1,0 +1,4 @@
+imagen=localhost:5000/plataforma-guia:bebc9a6e0752-b8
+digest=localhost:5000/plataforma-guia@sha256:0957652a51d05a9ee0f92f64b1a9a76cc7d17d414806ac08f5e88b2aed3cfa7a
+commit=bebc9a6e07525466fc0423645092218df2cb78de
+build=8

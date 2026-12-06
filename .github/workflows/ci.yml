@@ -1,6 +1,6 @@
 # =============================================================================
 # CI — Integración continua de la plataforma «Guía de estandarización y
-# seguimiento de facilitadores» (Actividad 3 · Laboratorio técnico)
+# seguimiento de facilitadores» (U2 Actividad 3 · U3 Actividad 1)
 #
 # Requisitos de la guía cubiertos:
 #   · Se ejecuta automáticamente ante cada push o pull request.
@@ -9,6 +9,10 @@
 # Además (continuidad con la Actividad 2 y skills 03/04/06/07):
 #   · Seguridad: secretos, dependencias y configuración (Trivy) + npm audit.
 #   · Construcción y prueba de humo de la imagen Docker, escaneo y SBOM.
+# Unidad 3 (seguridad):
+#   · Snyk: dependencias (SCA) e imagen de contenedor, con SARIF en Code scanning,
+#     gate HIGH/CRITICAL y snapshot en snyk.io (monitor) desde main.
+#   · SonarCloud opcional en el CI; SonarQube con Quality Gate en Jenkins (CD).
 #
 # Acciones de terceros fijadas por SHA (lección de la referencia: el tag
 # trivy-action@0.28.0 desapareció y rompió su CI).
@@ -142,6 +146,106 @@ jobs:
         run: npm audit --audit-level=high
 
   # ---------------------------------------------------------------------------
+  # 2b) Snyk (Unidad 3): dependencias npm (SCA) e imagen de contenedor.
+  #     Requiere el secreto SNYK_TOKEN; sin él, el job avisa y se omite.
+  # ---------------------------------------------------------------------------
+  snyk:
+    name: Seguridad (Snyk dependencias e imagen)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      security-events: write # SARIF de Snyk en Security → Code scanning
+    env:
+      SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+      SNYK_VERSION: 1.1308.4 # CLI fijada (npm), en vez de la imagen snyk/snyk:node sin versión
+      SNYK_DISABLE_ANALYTICS: '1'
+    steps:
+      - name: Aviso — Snyk no configurado
+        if: env.SNYK_TOKEN == ''
+        run: echo "::warning::SNYK_TOKEN no configurado; análisis Snyk omitido."
+
+      - name: Checkout del código
+        if: env.SNYK_TOKEN != ''
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Configurar Node.js 24
+        if: env.SNYK_TOKEN != ''
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+
+      - name: Instalar Snyk CLI ${{ env.SNYK_VERSION }}
+        if: env.SNYK_TOKEN != ''
+        run: npm install -g "snyk@${SNYK_VERSION}" --no-audit --no-fund && snyk --version
+
+      - name: Snyk Open Source → SARIF y JSON (todas las severidades; informativo)
+        if: env.SNYK_TOKEN != ''
+        working-directory: ${{ env.APP_DIR }}
+        # código 1 = hay vulnerabilidades (lo decide el gate siguiente); 2 o más = error de ejecución
+        run: |
+          rc=0
+          snyk test --dev --sarif-file-output=../snyk-dependencias.sarif --json-file-output=../snyk-dependencias.json || rc=$?
+          echo "snyk test terminó con código $rc"
+          [ "$rc" -le 1 ]
+
+      - name: Gate — Snyk dependencias (HIGH/CRITICAL)
+        if: env.SNYK_TOKEN != ''
+        working-directory: ${{ env.APP_DIR }}
+        run: snyk test --dev --severity-threshold=high
+
+      - name: Construir la imagen runtime para Snyk Container
+        if: env.SNYK_TOKEN != ''
+        run: docker build --target runtime -t plataforma-guia:snyk "$APP_DIR"
+
+      - name: Snyk Container → SARIF y JSON (imagen base y paquetes del SO)
+        if: env.SNYK_TOKEN != ''
+        run: |
+          rc=0
+          snyk container test plataforma-guia:snyk --file="$APP_DIR/Dockerfile" --exclude-app-vulns \
+            --sarif-file-output=snyk-contenedor.sarif --json-file-output=snyk-contenedor.json || rc=$?
+          echo "snyk container test terminó con código $rc"
+          [ "$rc" -le 1 ]
+
+      - name: Gate — Snyk Container (HIGH/CRITICAL con corrección disponible)
+        if: env.SNYK_TOKEN != ''
+        run: |
+          snyk container test plataforma-guia:snyk --file="$APP_DIR/Dockerfile" --exclude-app-vulns \
+            --severity-threshold=high --fail-on=upgradable
+
+      - name: Publicar SARIF de Snyk (dependencias)
+        if: always() && env.SNYK_TOKEN != '' && hashFiles('snyk-dependencias.sarif') != ''
+        continue-on-error: true
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          sarif_file: snyk-dependencias.sarif
+          category: snyk-dependencias
+
+      - name: Publicar SARIF de Snyk (contenedor)
+        if: always() && env.SNYK_TOKEN != '' && hashFiles('snyk-contenedor.sarif') != ''
+        continue-on-error: true
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          sarif_file: snyk-contenedor.sarif
+          category: snyk-contenedor
+
+      - name: Snyk monitor (solo main) — snapshot en el panel de snyk.io
+        if: env.SNYK_TOKEN != '' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          (cd "$APP_DIR" && snyk monitor --dev --project-name=plataforma-guia-dependencias --target-reference=main)
+          snyk container monitor plataforma-guia:snyk --file="$APP_DIR/Dockerfile" --exclude-app-vulns \
+            --project-name=plataforma-guia-contenedor --target-reference=main
+
+      - name: Reportes Snyk (artefacto)
+        if: always() && env.SNYK_TOKEN != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: snyk-reportes
+          path: snyk-*.json
+          if-no-files-found: ignore
+          retention-days: 30
+
+  # ---------------------------------------------------------------------------
   # 3) Imagen Docker: build → prueba de humo → escaneo → SBOM (sin publicar)
   #    La publicación en el registro la hace el pipeline de CD (Jenkinsfile).
   # ---------------------------------------------------------------------------
@@ -240,6 +344,10 @@ jobs:
         with:
           name: coverage
           path: ${{ env.APP_DIR }}/coverage/
+
+      - name: Rutas del lcov relativas a la raíz del repositorio
+        if: env.SONAR_TOKEN != ''
+        run: sed -i "s#^SF:#SF:${APP_DIR}/#" "$APP_DIR/coverage/lcov.info"
 
       - name: Análisis SonarCloud + Quality Gate bloqueante
         if: env.SONAR_TOKEN != ''

@@ -1,13 +1,18 @@
 # =============================================================================
 # Jenkins Configuration as Code (JCasC)
+# · Credenciales (Unidad 3) tomadas de variables de entorno y archivos montados,
+#   nunca escritas en este archivo: sonar-token, snyk-token y kubeconfig.
+# · Variables globales que el Jenkinsfile usa para ubicar SonarQube en la red
+#   del laboratorio (si no existen, el stage de SonarQube se omite).
 # · Usuario administrador con la contraseña de JENKINS_ADMIN_PASSWORD (.env local,
 #   no versionado). Lectura anónima habilitada SOLO para ver ejecuciones en el
 #   laboratorio local (el puerto se publica únicamente en 127.0.0.1).
 # · Job «plataforma-guia-cd»: pipeline desde SCM que lee el Jenkinsfile del
-#   repositorio indicado en REPO_URL (rama main) y consulta cambios cada 5 min.
+#   repositorio indicado en REPO_URL (rama REPO_BRANCH, por defecto main) y
+#   consulta cambios cada 5 min.
 # =============================================================================
 jenkins:
-  systemMessage: "Laboratorio CI/CD · Plataforma Guía de estandarización (Actividad 3)"
+  systemMessage: "Laboratorio CI/CD · Plataforma Guía de estandarización (Unidad 3: seguridad, Kubernetes y monitoreo)"
   numExecutors: 2
   mode: NORMAL
   securityRealm:
@@ -19,6 +24,34 @@ jenkins:
   authorizationStrategy:
     loggedInUsersCanDoAnything:
       allowAnonymousRead: true
+  globalNodeProperties:
+    - envVars:
+        env:
+          - key: SONAR_HOST_URL
+            value: http://sonarqube:9000
+          - key: SONAR_DOCKER_NETWORK
+            value: jenkins_default
+
+credentials:
+  system:
+    domainCredentials:
+      - credentials:
+          - string:
+              scope: GLOBAL
+              id: sonar-token
+              description: Token de análisis de SonarQube (solo el proyecto plataforma-guia)
+              secret: ${SONAR_TOKEN:-}
+          - string:
+              scope: GLOBAL
+              id: snyk-token
+              description: Token de la API de Snyk
+              secret: ${SNYK_TOKEN:-}
+          - file:
+              scope: GLOBAL
+              id: kubeconfig
+              description: kubeconfig de la cuenta de servicio jenkins-deployer (namespace seguimiento)
+              fileName: kubeconfig
+              secretBytes: ${readFileBase64:/run/secrets/jenkins/kubeconfig}
 
 unclassified:
   location:
@@ -28,7 +61,7 @@ jobs:
   - script: |
       pipelineJob('plataforma-guia-cd') {
         displayName('Plataforma Guía · CD (Jenkins)')
-        description('Pipeline de entrega continua: clonar → validar → construir imagen Docker → prueba de humo → Trivy → publicar en el registro → (opcional) desplegar en Kubernetes.')
+        description('Pipeline de entrega continua: clonar → validar → SonarQube → Snyk → construir imagen Docker → prueba de humo → Trivy → publicar en el registro → desplegar en Kubernetes.')
         properties {
           pipelineTriggers {
             triggers {
@@ -41,7 +74,7 @@ jobs:
             scm {
               git {
                 remote { url('${REPO_URL}') }
-                branch('*/main')
+                branch('${REPO_BRANCH:-*/main}')
               }
             }
             scriptPath('Jenkinsfile')

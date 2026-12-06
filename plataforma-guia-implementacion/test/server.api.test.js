@@ -286,4 +286,8 @@ describe('Archivos estáticos', () => {
     assert.equal((await call('GET', '/..%2f..%2fserver%2fserver.js')).status, 403);
     assert.equal((await call('GET', '/no-existe.html')).status, 404);
   });
+
+  test('sin METRICS=1 no existe /metrics (comportamiento original)', async () => {
+    assert.equal((await call('GET', '/metrics')).status, 404);
+  });
 });
